@@ -10,7 +10,7 @@ const save=()=>{try{localStorage.setItem('shootout',JSON.stringify(S))}catch(e){
 /* live (Firebase Realtime Database) */
 const CFG=window.FIREBASE_CONFIG||null;
 const baseUrl=()=>window.APP_URL||(location.origin+location.pathname);
-let fdb=null,srvOff=0,live=null,wref=null,wst=null,wtr=null,whost=false,wstale=false,wcode=null,wmsg='',shareOpen=false,shareMsg='',pendingWatch=null;
+let wsnd=false,wlastSec=null,wlastFl=null,fdb=null,srvOff=0,live=null,wref=null,wst=null,wtr=null,whost=false,wstale=false,wcode=null,wmsg='',shareOpen=false,shareMsg='',pendingWatch=null;
 if(!S.hk)S.hk=Math.random().toString(36).slice(2,12);
 function fb(){
   if(fdb)return fdb;
@@ -53,8 +53,9 @@ function startWatch(code){
   wcode=code;wst=null;wtr=null;whost=false;wmsg='';S.view='watch';render();
   wref=db.ref('games/'+code);
   wref.on('value',x=>{const v=x.val();
-    whost=!!(v&&v.on);wst=null;wtr=null;
+    const prev=wst;whost=!!(v&&v.on);wst=null;wtr=null;
     if(v){wst=v.st&&typeof v.st==='object'?Object.assign({},v.st,{ts:N(v.t)}):null;
+      if(wsnd&&wst&&prev){if(wst.viol&&!prev.viol)SND.expire();if(wst.done&&!prev.done)SND.end();if(N(wst.lim)<N(prev.lim)&&!wst.done)SND.split();if(N(wst.p?.[0]?.s)+N(wst.p?.[1]?.s)>N(prev.p?.[0]?.s)+N(prev.p?.[1]?.s)&&wst.bih&&!prev.bih)SND.foul()}
       if(v.tr&&typeof v.tr==='object'){const r=Object.values(v.tr.r||{}).map(rd=>Object.values(rd||{}));wtr={champ:v.tr.champ||null,r}}}
     if(S.view==='watch')render()},()=>{wmsg='Seuranta katkesi';whost=false;if(S.view==='watch')render()});
 }
@@ -67,7 +68,7 @@ function watchTour(t){
     return `<div class="m"><div class="who"><div class="${c(0)}">${esc(a)}</div><div class="${c(1)}">${esc(b)}</div></div><div class="r">${w===0||w===1?N(sa)+'–'+N(sb):'<span class="note">kesken</span>'}</div></div>`}).join('')}`).reverse().join('')}</div>`;
 }
 function watchView(){
-  const top=`<div class="top"><button data-a="unwatch">‹ Valikko</button><small>Live · ${esc(wcode)}</small></div>`;
+  const top=`<div class="top"><button data-a="unwatch">‹ Valikko</button><small>Live · ${esc(wcode)}</small><button data-a="wsound" aria-pressed="${wsnd}" class="${wsnd?'':'pri'}">${wsnd?'Äänet päällä':'Laita äänet päälle'}</button></div>`;
   if(wmsg)return top+`<div class="card" style="text-align:center"><p>${esc(wmsg)}</p></div>`;
   if(!whost&&!wst&&!wtr)return top+`<div class="card" style="text-align:center"><h2>Odotetaan kirjaajaa…</h2><p class="note">Kirjaajalla pitää olla sovellus auki ja live päällä koodilla ${esc(wcode)}.</p></div>`;
   let h=top;
@@ -102,7 +103,10 @@ setInterval(()=>{if(S.view!=='watch'||!wst)return;const w=wst,el=(w.run&&!w.viol
   const st=nowS()-w.ts>15000;if(st!==wstale){wstale=st;render();return}
   const sl=Math.max(0,N(w.sl)-el),fl=Math.max(0,N(w.fl)-el),L=N(w.lim)||15,r=$('#wring');if(!r)return;
   r.style.strokeDashoffset=String(691*(1-(w.viol?0:sl/L)));r.style.stroke=sl<=5?'var(--bad)':sl<=L/2?'var(--warn)':'var(--ink)';
-  $('#wsc').textContent=w.done?'–':Math.ceil(sl);$('#wfc').textContent=fmt(fl)},200);
+  $('#wsc').textContent=w.done?'–':Math.ceil(sl);$('#wfc').textContent=fmt(fl);
+  if(wsnd&&w.run&&!w.viol&&!w.done&&whost&&!wstale){const sec=Math.ceil(sl);if(sec<=5&&sec>0&&sec!==wlastSec){wlastSec=sec;SND.tick(sec);if(sec===5)say('Viisi')}
+    if(wlastFl!==null&&wlastFl>60&&fl<=60&&S.set.frame>1)SND.lastMin()}
+  wlastFl=fl},200);
 
 /* audio */
 let ac=null;
@@ -305,7 +309,7 @@ document.addEventListener('click',e=>{
     clock(){if(m.done)return;if(!m.started){m.started=true;wake();SND.start()}resetShot(m);m.running=true;save();render()},
     share(){shareOpen=true;shareMsg='';render()},closeshare(){shareOpen=false;render()},golive(){startLive(false)},stoplive:stopLive,
     copy(){const u=v;try{navigator.clipboard.writeText(u).then(()=>{shareMsg='Linkki kopioitu';render()},()=>{shareMsg='Kopiointi estetty – kopioi linkki tekstistä';render()})}catch(e){shareMsg='Kopiointi estetty – kopioi linkki tekstistä';render()}},
-    live:startLive,watch(){startWatch($('#wcode').value)},unwatch(){unwatchAll();S.view='home';render()},
+    live:startLive,watch(){startWatch($('#wcode').value)},wsound(){wsnd=!wsnd;if(wsnd){if(!S.set.snd){S.set.snd=true;save()}SND.start()}render()},unwatch(){unwatchAll();S.view='home';render()},
     card(){if(+v!==m.cur)act('miss')},pot(){act('pot',+v)},red2(){act('red2')},redoff:redOff,foul(){act('foul',+v)},miss(){act('miss')},undo,
     pause(){m.running=!m.running;save();render()},
     cancelviol(){resetShot(m);save();render()},
