@@ -1,4 +1,4 @@
-# Shoot Out -laskuri – julkaisuohje
+# Snooker Shoot Out – julkaisuohje
 
 Sovellus on tavallinen verkkosovellus (PWA). Se toimii selaimessa, sen voi lisätä kotivalikkoon ja se toimii ilman verkkoa. Live-seuranta tarvitsee verkon ja Firebasen.
 

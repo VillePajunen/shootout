@@ -1,7 +1,7 @@
 {
-  "name": "Snooker Shoot Out -laskuri",
+  "name": "Snooker Shoot Out",
   "short_name": "Shoot Out",
-  "description": "Snooker Shoot Out -pistelaskuri: kellot, pisteet, turnaukset ja live-seuranta.",
+  "description": "Snooker Shoot Out: kellot, pisteet, turnaukset ja live-seuranta.",
   "lang": "fi",
   "start_url": "./",
   "scope": "./",
