@@ -6,6 +6,16 @@ const BALLS=[[1,'#c8102e','#fff'],[2,'#f5d000','#222'],[3,'#1d8a3a','#fff'],[4,'
 const fmt=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 let S={view:'home',mode:'single',set:{frame:10,sc1:15,sc2:10,split:5,reds:15,snd:true,vol:80,voice:true},names:['Pelaaja 1','Pelaaja 2'],tnames:'',m:null,t:null};
 try{const x=JSON.parse(localStorage.getItem('shootout')||'null');if(x){S=Object.assign(S,x);if(S.m)S.m.running=false;if(S.view==='watch')S.view='home';if(!S.set.reds)S.set.reds=15;if(S.set.snd===undefined)Object.assign(S.set,{snd:true,vol:80,voice:true});if(S.m&&S.m.reds===undefined)S.m=null;if(S.m)S.m.p.forEach(p=>{for(const k of['hb','fc','fp','pots','tv'])p[k]=p[k]||0})}}catch(e){}
+if(!S.lang)S.lang=/^fi\b/i.test(navigator.language||'')?'fi':'en';
+const tx=str=>{if(S.lang==='fi'||typeof str!=='string')return str;const D=(window.I18N||{})[S.lang];if(!D)return str;
+  const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(str),core=m[2];if(!core)return str;
+  if(Object.prototype.hasOwnProperty.call(D.exact,core))return m[1]+D.exact[core]+m[3];
+  for(const [re,rep] of D.patterns)if(re.test(core))return m[1]+core.replace(re,rep)+m[3];
+  return str};
+function translateDom(root){if(S.lang==='fi'||!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){if(n.parentElement&&n.parentElement.closest('[data-notr]'))continue;const t=tx(n.nodeValue);if(t!==n.nodeValue)n.nodeValue=t}
+  root.querySelectorAll('[aria-label],input[value]').forEach(el=>{if(el.hasAttribute('aria-label'))el.setAttribute('aria-label',tx(el.getAttribute('aria-label')));
+    if(el.tagName==='INPUT'&&/^Pelaaja [12]$/.test(el.value))el.value=tx(el.value)})}
 const save=()=>{try{localStorage.setItem('shootout',JSON.stringify(S))}catch(e){};pushLive()};
 /* live (Firebase Realtime Database) */
 const CFG=window.FIREBASE_CONFIG||null;
@@ -118,9 +128,9 @@ const unlock=()=>{
   try{const C=window.AudioContext||window.webkitAudioContext;ac=ac||new C();if(ac.state!=='running')ac.resume();const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}
   try{if(!spoke&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);spoke=true}}catch(e){}
 };
-const audioState=()=>{const a=ac?ac.state:'ei luotu';return 'Ääni: '+(a==='running'?'toimii':a)+(keep&&!keep.paused?' · iOS-avaus päällä':'')};
+const audioState=()=>{const en=S.lang!=='fi',a=ac?ac.state:(en?'not created':'ei luotu');return (en?'Sound: ':'Ääni: ')+(a==='running'?(en?'working':'toimii'):a)+(keep&&!keep.paused?(en?' · iOS unlock on':' · iOS-avaus päällä'):'')};
 const tone=(f,d,type='square',at=0)=>{if(!S.set.snd)return;try{const C=window.AudioContext||window.webkitAudioContext;ac=ac||new C();if(ac.state!=='running')ac.resume();const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain(),v=S.set.vol/100*.5;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+d-.03);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}};
-const say=t=>{if(!S.set.snd||!S.set.voice)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='fi-FI';u.volume=S.set.vol/100;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+const say=t=>{if(!S.set.snd||!S.set.voice)return;try{const u=new SpeechSynthesisUtterance(tx(t));u.lang=S.lang==='fi'?'fi-FI':'en-GB';u.volume=S.set.vol/100;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
 const SND={
   start(){tone(880,.15);tone(1320,.25,'square',.17)},
   tick(sec){tone(sec<=2?1250:900,.09)},
@@ -195,10 +205,10 @@ function tick(){
   r.style.stroke=m.shotLeft<=5?'var(--bad)':m.shotLeft<=L/2?'var(--warn)':'var(--ink)';
   $('#sc').textContent=m.started?Math.ceil(m.shotLeft):'–';
   $('#fc').textContent=fmt(m.frameLeft);
-  $('#lim').textContent='laukaisukello '+L+' s';
+  $('#lim').textContent=tx('laukaisukello '+L+' s');
   if(++saveT%20===0)save();else if(Date.now()-lastPush>5000)pushLive();
 }
-let tt;function toast(t){const e=$('#toast');if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3000)}
+let tt;function toast(t){const e=$('#toast');if(!e)return;e.textContent=tx(t);e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3000)}
 
 function matchView(){
   const m=S.m,L=limit(m),rem=remain(m),diff=Math.abs(m.p[0].s-m.p[1].s),lo=m.p[0].s<m.p[1].s?0:1,need=diff>rem;
@@ -265,7 +275,7 @@ function tourView(){
 /* home */
 function homeView(){
   const s=S.set;
-  return `<div class="top"><h1 style="margin:0">Snooker Shoot Out</h1><button data-a="share">${live?'Jaa · live '+esc(S.lc):'Jaa'}</button></div>
+  return `<div class="top"><h1 style="margin:0">Snooker Shoot Out</h1><div class="row" style="flex:0 0 auto;gap:6px"><button data-a="lang" data-notr aria-label="Language" style="flex:none">${S.lang==='fi'?'English':'Suomi'}</button><button data-a="share" style="flex:none">${live?'Jaa · live '+esc(S.lc):'Jaa'}</button></div></div>
   <p style="color:var(--mute);margin-top:-4px">Yksi frame, ${s.reds} punaista, ${s.frame} min, laukaisukello ${s.sc1} s / ${s.sc2} s, kaikista virheistä pallo kädessä.</p>
   <div class="card"><div class="seg" style="margin-bottom:14px"><button class="${S.mode==='single'?'on':''}" data-a="mode" data-v="single">Yksittäinen peli</button><button class="${S.mode==='tour'?'on':''}" data-a="mode" data-v="tour">Turnaus</button></div>
   ${S.mode==='single'?`<div class="row"><div><label for="n0">Pelaaja 1 (aloittaa)</label><input id="n0" value="${esc(S.names[0])}"></div><div><label for="n1">Pelaaja 2</label><input id="n1" value="${esc(S.names[1])}"></div></div><p class="note">Ratkaise aloittaja lagilla: kumpikin lyö valkoisen baulk-viivalta yläpäätyyn ja takaisin, lähemmäs alavallia jäänyt valitsee.</p><button class="pri" style="width:100%" data-a="startSingle">Aloita peli</button>`
@@ -282,12 +292,13 @@ function homeView(){
   </div>
   <button style="margin-top:10px" data-a="test">Testaa äänet</button> <span id="ast" class="note"></span>
   <button style="margin-top:10px" data-a="defaults">Palauta viralliset (15 punaista, 10 / 5 / 15 / 10)</button></details>
-  <p class="note">Säännöt mukailevat WPBSA:n Shoot Out -sääntöjä. Tasatilanteessa sininen pallo ratkaisee. iPhonessa äänet eivät kuulu, jos äänetön tila on päällä.</p>`;
+  <p class="note">Säännöt mukailevat WPBSA:n Shoot Out -sääntöjä. Tasatilanteessa sininen pallo ratkaisee.</p>`;
 }
 
 function render(){
   $('#app').innerHTML=S.view==='watch'?watchView():S.view==='match'&&S.m?matchView():S.view==='tour'&&S.t?tourView():homeView();
   $('#ovl').innerHTML=overlay();
+  document.documentElement.lang=S.lang;translateDom($('#app'));translateDom($('#ovl'));
   if(shareOpen)drawQR();
   if(S.view==='match'&&S.m)tick();
 }
@@ -299,7 +310,7 @@ document.addEventListener('click',e=>{
   unlock();
   const fx={
     mode(){S.mode=v;save();render()},
-    startSingle(){S.names=[$('#n0').value.trim()||'Pelaaja 1',$('#n1').value.trim()||'Pelaaja 2'];newMatch(S.names[0],S.names[1])},
+    startSingle(){S.names=[$('#n0').value.trim()||tx('Pelaaja 1'),$('#n1').value.trim()||tx('Pelaaja 2')];newMatch(S.names[0],S.names[1])},
     startTour(){S.tnames=$('#tn').value;const n=[...new Set(S.tnames.split('\n').map(x=>x.trim()).filter(Boolean))];if(n.length<2){$('#tn').focus();return}S.t={rounds:[drawRound(n)],champ:null};S.view='tour';save();render()},
     toTourView(){S.view='tour';render()},
     resume(){S.view='match';render()},
@@ -309,7 +320,8 @@ document.addEventListener('click',e=>{
     clock(){if(m.done)return;if(!m.started){m.started=true;wake();SND.start()}resetShot(m);m.running=true;save();render()},
     share(){shareOpen=true;shareMsg='';render()},closeshare(){shareOpen=false;render()},golive(){startLive(false)},stoplive:stopLive,
     copy(){const u=v;try{navigator.clipboard.writeText(u).then(()=>{shareMsg='Linkki kopioitu';render()},()=>{shareMsg='Kopiointi estetty – kopioi linkki tekstistä';render()})}catch(e){shareMsg='Kopiointi estetty – kopioi linkki tekstistä';render()}},
-    live:startLive,watch(){startWatch($('#wcode').value)},wsound(){wsnd=!wsnd;if(wsnd){if(!S.set.snd){S.set.snd=true;save()}SND.start()}render()},unwatch(){unwatchAll();S.view='home';render()},
+    live:startLive,watch(){startWatch($('#wcode').value)},lang(){S.lang=S.lang==='fi'?'en':'fi';save();render()},
+    wsound(){wsnd=!wsnd;if(wsnd){if(!S.set.snd){S.set.snd=true;save()}SND.start()}render()},unwatch(){unwatchAll();S.view='home';render()},
     card(){if(+v!==m.cur)act('miss')},pot(){act('pot',+v)},red2(){act('red2')},redoff:redOff,foul(){act('foul',+v)},miss(){act('miss')},undo,
     pause(){m.running=!m.running;save();render()},
     cancelviol(){resetShot(m);save();render()},

@@ -17,7 +17,7 @@ window.I18N = {
       'Lyhyempi kello alkaa (min)': 'Shorter clock starts at (min)', 'Laukaisukello alussa (s)': 'Shot clock, start (s)', 'Laukaisukello lopussa (s)': 'Shot clock, end (s)',
       'Äänet': 'Sounds', 'Puhutut ilmoitukset': 'Spoken announcements', 'Testaa äänet': 'Test sounds',
       'Palauta viralliset (15 punaista, 10 / 5 / 15 / 10)': 'Restore official (15 reds, 10 / 5 / 15 / 10)',
-      'Säännöt mukailevat WPBSA:n Shoot Out -sääntöjä. Tasatilanteessa sininen pallo ratkaisee. iPhonessa äänet eivät kuulu, jos äänetön tila on päällä.': 'Rules follow the WPBSA Shoot Out rules. A tie is decided by a blue ball shoot-out. On iPhone, sounds are muted in silent mode.',
+      'Säännöt mukailevat WPBSA:n Shoot Out -sääntöjä. Tasatilanteessa sininen pallo ratkaisee.': 'Rules follow the WPBSA Shoot Out rules. A tie is decided by a blue ball shoot-out.',
       '‹ Valikko': '‹ Menu', '‹ Turnaus': '‹ Tournament', 'Valikko': 'Menu',
       'Käynnissä': 'Running', 'Tauko': 'Pause', 'Jatka': 'Resume', 'Aloita lyömällä tai napauta kelloa': 'Start by scoring a shot or tap the clock',
       'Ääni päällä': 'Sound on', 'Mykistetty': 'Muted', 'Äänet päällä': 'Sounds on', 'Laita äänet päälle': 'Turn sounds on',

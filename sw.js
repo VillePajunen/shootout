@@ -1,6 +1,6 @@
 // Offline-tuki. Verkko ensin, jolloin päivitykset näkyvät heti; ilman verkkoa käytetään välimuistia.
-const CACHE = 'shootout-v2';
-const FILES = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest',
+const CACHE = 'shootout-v4';
+const FILES = ['./', 'index.html', 'app.js', 'config.js', 'i18n.js', 'manifest.webmanifest',
   'vendor/firebase-app-compat.js', 'vendor/firebase-database-compat.js', 'vendor/qrcode.js',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2',
   'fonts/barlow-condensed-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-800-normal.woff2',
