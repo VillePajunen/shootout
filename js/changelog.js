@@ -15,6 +15,14 @@
 
 const RELEASES = [
   {
+    v: '1.1.1',
+    date: '29.11.2026',
+    fi: [
+      'Korjattu: Mitä uutta -ilmoitus näkyy nyt myös niille, jotka käyttivät sovellusta jo ennen päivitystä.',
+    ],
+    en: ["Fixed: the What's new dialog now also appears for people who used the app before the update."],
+  },
+  {
     v: '1.1.0',
     date: '29.11.2026',
     fi: [

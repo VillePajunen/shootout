@@ -3,6 +3,10 @@
 Versiot: 1.0.1 = korjaus, 1.1.0 = uusi ominaisuus, 2.0.0 = iso muutos.
 Sama sisältö näkyy sovelluksessa (Asetukset → Mitä uutta). Lähde: `js/changelog.js`.
 
+## 1.1.1 – 29.11.2026
+
+- Korjattu: Mitä uutta -ilmoitus näkyy nyt myös niille, jotka käyttivät sovellusta jo ennen päivitystä.
+
 ## 1.1.0 – 29.11.2026
 
 - Uusi: Ilmoita viasta (Asetukset). Raportti lähetetään viestinä, ja tekniset tiedot liitetään automaattisesti.

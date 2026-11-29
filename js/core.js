@@ -74,6 +74,9 @@ let S = {
   t: null,
 };
 
+/** True when this device already had saved state before this page load (not a first-time user). */
+let hadSavedState = false;
+
 /**
  * Restore saved state. Older saves are migrated by filling in fields that
  * were added later; a match saved before the strict ball sequence existed is dropped.
@@ -81,6 +84,7 @@ let S = {
 try {
   const x = JSON.parse(localStorage.getItem('shootout') || 'null');
   if (x) {
+    hadSavedState = true;
     S = Object.assign(S, x);
     if (S.m) S.m.running = false;
     if (S.view === 'watch') S.view = 'home';

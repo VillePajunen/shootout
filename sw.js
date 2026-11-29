@@ -3,7 +3,7 @@
 // Requests bypass the browser's HTTP cache (GitHub Pages lets browsers keep files for
 // 10 minutes), so a new version is picked up on the next launch, not 10 minutes later.
 // Bump CACHE when the file list changes.
-const CACHE = 'shootout-v22';
+const CACHE = 'shootout-v23';
 const FILES = [
   './', 'index.html', 'config.js', 'manifest.webmanifest',
   'js/translations.js', 'js/changelog.js', 'js/core.js', 'js/audio.js', 'js/match.js', 'js/tournament.js',

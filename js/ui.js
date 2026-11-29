@@ -234,8 +234,14 @@ let whatsNewFrom = null;
 // A new device starts at the current version (no notes to show). A device that
 // last saw an older version gets the notes for everything newer, once, on the
 // home screen (never in the middle of a match).
-if (!S.seenVersion) S.seenVersion = APP_VERSION;
-else if (cmpVersion(S.seenVersion, APP_VERSION) < 0) whatsNewFrom = S.seenVersion;
+// Devices that used the app before versioning (1.0.0) have saved state but no
+// seenVersion; they get the notes for everything after 1.0.0. The seen version is
+// saved immediately, so it survives even if the app is closed right away.
+if (!S.seenVersion && hadSavedState) S.seenVersion = '1.0.0';
+if (!S.seenVersion) {
+  S.seenVersion = APP_VERSION;
+  save();
+} else if (cmpVersion(S.seenVersion, APP_VERSION) < 0) whatsNewFrom = S.seenVersion;
 
 /** HTML for the release notes dialog. Notes are written per language, so they are not auto-translated. */
 function whatsNewOv() {
