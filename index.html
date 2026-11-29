@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07311f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shoot Out">
+<meta name="description" content="Snooker Shoot Out -pistelaskuri: kellot, pisteet, turnaukset ja live-seuranta.">
+<title>Shoot Out -laskuri</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format('woff2')}
+
+/* VOICE: arena scoreboard, calm and quick to read at arm's length beside the table
+   IDEA: the referee's shot-clock display hung over the baize
+   PICTURE: a big draining shot-clock ring with the 10-min frame clock inside, two player boards
+   COLOUR and TYPE: baize green field, ball colours as the only accents; Barlow Condensed numerals
+   LAYOUT: one column on phone — clocks, scores, ball buttons; tournament as a draw list */
+:root{color-scheme:light dark;--bg:light-dark(#0f6b44,#07311f);--deep:light-dark(#0a4f32,#04200f);--ink:#f4f7f2;--mute:light-dark(#cfe5d6,#9cc0a9);--line:rgba(255,255,255,.18);--warn:#f7d23a;--bad:#e8402c}
+:root[data-theme=light]{color-scheme:light;--bg:#0f6b44;--deep:#0a4f32;--mute:#cfe5d6}
+:root[data-theme=dark]{color-scheme:dark;--bg:#07311f;--deep:#04200f;--mute:#9cc0a9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(4vw,14px,env(safe-area-inset-left))}
+h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:800;line-height:1.05;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(32px,7vw,46px)}h2{font-size:24px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.top small{color:var(--mute)}.top{flex-wrap:wrap}
+button{font:600 16px Barlow,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--deep);color:var(--ink);padding:8px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.pri{background:var(--ink);color:#07311f;border-color:var(--ink)}
+input{font:16px Barlow,sans-serif;min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--deep);color:var(--ink)}
+.card{background:var(--deep);border-radius:16px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.seg{display:flex;gap:6px}.seg button{flex:1}.seg .on{background:var(--ink);color:#07311f}
+/* match */
+.clock{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:4px auto 10px;cursor:pointer}
+.clock svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.clock .in{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-family:"Barlow Condensed",sans-serif}
+.sc{font-size:clamp(64px,22vw,110px);font-weight:800;line-height:.9}
+.fc{font-size:26px;font-weight:600;color:var(--mute);white-space:nowrap}
+.lim{font-size:14px;color:var(--mute)}
+.ring{transition:stroke-dashoffset .1s linear}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.p{background:var(--deep);border-radius:14px;padding:10px 12px;border:2px solid transparent;text-align:center}
+.p.cur{border-color:var(--ink);box-shadow:0 0 0 4px rgba(255,255,255,.08)}
+.p{font:inherit;color:var(--ink);width:100%;display:block}.p:not(.cur){opacity:.85}.p .hint{font-size:13px;color:var(--mute)}.p.cur .hint{color:var(--warn)}
+.p .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p .s{font:800 clamp(44px,13vw,64px)/1 "Barlow Condensed",sans-serif}
+.p .b{font-size:14px;color:var(--mute);min-height:21px}
+.bih{background:var(--warn);color:#2a2200;border-radius:10px;padding:8px 12px;text-align:center;font-weight:600;margin-bottom:10px}
+.balls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.ball{aspect-ratio:1;border-radius:50%;min-height:44px;padding:0;font:800 20px "Barlow Condensed",sans-serif;border:0;box-shadow:inset -4px -6px 10px rgba(0,0,0,.35),inset 3px 3px 6px rgba(255,255,255,.35)}
+.fouls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.fouls button{background:#5a1a12;border-color:#8a2c20}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.info{display:flex;justify-content:space-between;gap:8px;background:var(--deep);border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:15px;color:var(--mute)}.info b{color:var(--ink);font-family:'Barlow Condensed';font-size:20px}
+.tag{font-size:14px;color:var(--mute);margin:12px 0 6px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;z-index:5}
+.ov .card{max-width:420px;width:100%;text-align:center}
+.flash{animation:fl .5s ease 2}
+@keyframes fl{50%{background:var(--bad)}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}.ring{transition:none}}
+/* tournament */
+.m{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.m:first-child{border-top:0}
+.m .who{flex:1}.m .w{font-weight:600}.m .l{color:var(--mute);text-decoration:line-through}
+.m .r{font-family:"Barlow Condensed";font-size:20px;white-space:nowrap}
+.champ{font:800 clamp(34px,9vw,52px)/1.05 "Barlow Condensed";text-align:center;padding:20px 0}
+.st{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}.st th,.st td{padding:6px 8px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.st th:first-child,.st td:first-child{text-align:left;white-space:normal}.st th{color:var(--mute);font-weight:600}.scroll{overflow-x:auto}
+.ov .card{max-height:92vh;overflow-y:auto}
+.qrbox{padding:6px 0 14px;border-bottom:1px solid var(--line);margin-bottom:12px}.qr{background:#fff;border-radius:12px;padding:12px;width:224px;height:224px;margin:8px auto;display:grid;place-items:center;color:#04200f;font-size:13px}.qr svg{display:block;width:200px;height:200px}.code{font:800 40px/1 'Barlow Condensed';letter-spacing:.1em;margin:6px 0}
+.note{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="ovl"></div>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-database-compat.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
