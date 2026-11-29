@@ -14,7 +14,7 @@ Kertaluontoinen asennus vie noin 20 minuuttia. Kaverit eivät tarvitse tiliä.
    - Valitse **Public**.
    - Paina **Create repository**.
 3. Valitse avautuvalla sivulla **uploading an existing file**.
-4. Pura zip-paketti ja raahaa **kaikki tiedostot ja kansiot** (`index.html`, `app.js`, `fonts/`, `icons/` ja niin edelleen) selaimeen. Kansio `shootout` itsessään ei tule mukaan, vain sen sisältö.
+4. Pura zip-paketti ja raahaa **kaikki tiedostot ja kansiot** (`index.html`, `config.js`, `js/`, `fonts/`, `icons/` ja niin edelleen) selaimeen. Kansio `shootout` itsessään ei tule mukaan, vain sen sisältö.
 5. Paina **Commit changes**.
 6. Valitse **Settings** → **Pages**.
    - Source: **Deploy from a branch**

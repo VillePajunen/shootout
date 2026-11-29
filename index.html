@@ -91,7 +91,14 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 <script src="vendor/firebase-database-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="config.js"></script>
-<script src="i18n.js"></script>
-<script src="app.js"></script>
+<script src="js/translations.js"></script>
+<!-- App modules: classic scripts sharing the global scope; order matters (see ARCHITECTURE.md). -->
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/match.js"></script>
+<script src="js/tournament.js"></script>
+<script src="js/live.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>

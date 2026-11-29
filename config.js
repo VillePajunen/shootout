@@ -1,4 +1,8 @@
-// Sovelluksen asetukset (Firebase live-seuranta).
+// App configuration.
+
+// Firebase web config for live following (Firebase console → Project settings → Your apps).
+// These values are public identifiers, not secrets; access is controlled by database.rules.json
+// and the API key's website restriction in Google Cloud.
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyDH_WyS7BXuSJ4xECGqjQoNP9VMxUi5vto",
   authDomain: "shootout-a47ce.firebaseapp.com",
@@ -9,6 +13,6 @@ window.FIREBASE_CONFIG = {
   appId: "1:490936972085:web:ff65ba6da63c927beed27c"
 };
 
-// Valinnainen: sovelluksen julkinen osoite QR-koodeihin.
-// Jätä tyhjäksi selainversiossa. Tarvitaan vasta sovelluskauppaversiossa.
+// Optional: public URL of the app for QR codes. Leave empty for the web version
+// (the current address is used). Needed in an app-store build, where the app runs locally.
 window.APP_URL = "";
