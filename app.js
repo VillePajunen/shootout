@@ -6,6 +6,8 @@ const BALLS=[[1,'#c8102e','#fff'],[2,'#f5d000','#222'],[3,'#1d8a3a','#fff'],[4,'
 const fmt=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 let S={view:'home',mode:'single',set:{frame:10,sc1:15,sc2:10,split:5,reds:15,snd:true,vol:80,voice:true},names:['Pelaaja 1','Pelaaja 2'],tnames:'',m:null,t:null};
 try{const x=JSON.parse(localStorage.getItem('shootout')||'null');if(x){S=Object.assign(S,x);if(S.m)S.m.running=false;if(S.view==='watch')S.view='home';if(!S.set.reds)S.set.reds=15;if(S.set.snd===undefined)Object.assign(S.set,{snd:true,vol:80,voice:true});if(S.m&&S.m.reds===undefined)S.m=null;if(S.m)S.m.p.forEach(p=>{for(const k of['hb','fc','fp','pots','tv'])p[k]=p[k]||0})}}catch(e){}
+// Kielet: [koodi, nimi omalla kielellään]. Uusi kieli: lisää tähän ja käännökset i18n.js:ään.
+const LANGS=[['fi','Suomi'],['en','English']];
 if(!S.lang)S.lang=/^fi\b/i.test(navigator.language||'')?'fi':'en';
 const tx=str=>{if(S.lang==='fi'||typeof str!=='string')return str;const D=(window.I18N||{})[S.lang];if(!D)return str;
   const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(str),core=m[2];if(!core)return str;
@@ -275,7 +277,7 @@ function tourView(){
 /* home */
 function homeView(){
   const s=S.set;
-  return `<div class="top"><h1 style="margin:0">Snooker Shoot Out</h1><div class="row" style="flex:0 0 auto;gap:6px"><button data-a="lang" data-notr aria-label="Language" style="flex:none">${S.lang==='fi'?'English':'Suomi'}</button><button data-a="share" style="flex:none">${live?'Jaa · live '+esc(S.lc):'Jaa'}</button></div></div>
+  return `<div class="top"><h1 style="margin:0">Snooker Shoot Out</h1><div class="row" style="flex:0 0 auto;gap:6px"><label class="langsel" data-notr><span class="sr">Kieli / Language</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><select id="langsel" aria-label="Kieli / Language">${LANGS.map(([c,n])=>`<option value="${c}" ${S.lang===c?'selected':''}>${n}</option>`).join('')}</select></label><button data-a="share" style="flex:none">${live?'Jaa · live '+esc(S.lc):'Jaa'}</button></div></div>
   <p style="color:var(--mute);margin-top:-4px">Yksi frame, ${s.reds} punaista, ${s.frame} min, laukaisukello ${s.sc1} s / ${s.sc2} s, kaikista virheistä pallo kädessä.</p>
   <div class="card"><div class="seg" style="margin-bottom:14px"><button class="${S.mode==='single'?'on':''}" data-a="mode" data-v="single">Yksittäinen peli</button><button class="${S.mode==='tour'?'on':''}" data-a="mode" data-v="tour">Turnaus</button></div>
   ${S.mode==='single'?`<div class="row"><div><label for="n0">Pelaaja 1 (aloittaa)</label><input id="n0" value="${esc(S.names[0])}"></div><div><label for="n1">Pelaaja 2</label><input id="n1" value="${esc(S.names[1])}"></div></div><p class="note">Ratkaise aloittaja lagilla: kumpikin lyö valkoisen baulk-viivalta yläpäätyyn ja takaisin, lähemmäs alavallia jäänyt valitsee.</p><button class="pri" style="width:100%" data-a="startSingle">Aloita peli</button>`
@@ -320,8 +322,7 @@ document.addEventListener('click',e=>{
     clock(){if(m.done)return;if(!m.started){m.started=true;wake();SND.start()}resetShot(m);m.running=true;save();render()},
     share(){shareOpen=true;shareMsg='';render()},closeshare(){shareOpen=false;render()},golive(){startLive(false)},stoplive:stopLive,
     copy(){const u=v;try{navigator.clipboard.writeText(u).then(()=>{shareMsg='Linkki kopioitu';render()},()=>{shareMsg='Kopiointi estetty – kopioi linkki tekstistä';render()})}catch(e){shareMsg='Kopiointi estetty – kopioi linkki tekstistä';render()}},
-    live:startLive,watch(){startWatch($('#wcode').value)},lang(){S.lang=S.lang==='fi'?'en':'fi';save();render()},
-    wsound(){wsnd=!wsnd;if(wsnd){if(!S.set.snd){S.set.snd=true;save()}SND.start()}render()},unwatch(){unwatchAll();S.view='home';render()},
+    live:startLive,watch(){startWatch($('#wcode').value)},wsound(){wsnd=!wsnd;if(wsnd){if(!S.set.snd){S.set.snd=true;save()}SND.start()}render()},unwatch(){unwatchAll();S.view='home';render()},
     card(){if(+v!==m.cur)act('miss')},pot(){act('pot',+v)},red2(){act('red2')},redoff:redOff,foul(){act('foul',+v)},miss(){act('miss')},undo,
     pause(){m.running=!m.running;save();render()},
     cancelviol(){resetShot(m);save();render()},
@@ -339,6 +340,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{const k=e.target.dataset.set;if(!k)return;if(e.target.dataset.chk)return;let n=Math.max(1,parseInt(e.target.value)||1);if(k==='reds')n=Math.min(15,n);S.set[k]=n;save();render()});
 document.addEventListener('change',e=>{const c=e.target.dataset.chk;if(!c)return;S.set[c]=e.target.checked;save();if(c==='snd'&&S.set.snd)SND.start()});
+document.addEventListener('change',e=>{if(e.target.id!=='langsel')return;S.lang=e.target.value;save();render()});
 document.addEventListener('input',e=>{if(e.target.id==='tn'){S.tnames=e.target.value;save()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.m&&S.m.running)wake()});
 render();
