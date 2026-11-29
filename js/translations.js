@@ -52,6 +52,7 @@ window.I18N = {
       Tauko: 'Pause',
       Jatka: 'Resume',
       Valmis: 'Ready',
+      'Muokatut säännöt': 'Custom rules',
       Punaiset: 'Reds',
       'Framen pituus': 'Frame length',
       'Lyhyempi kello alkaa': 'Shorter clock from',

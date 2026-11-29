@@ -145,16 +145,37 @@ function setSetting(k, n) {
     });
   }
   const sum = $('#summary');
-  if (sum) sum.textContent = tx(summaryText());
+  if (sum) {
+    sum.innerHTML = summaryHtml(true);
+    sum.classList.toggle('modified', !isOfficial());
+  }
   const vol = $('#volVal');
   if (vol) vol.textContent = S.set.vol + ' %';
 }
+
+/** Official WPBSA Shoot Out values for the rule settings. */
+const OFFICIAL = { reds: 15, frame: 10, split: 5, sc1: 15, sc2: 10 };
+
+/** Are the rule settings the official ones? */
+const isOfficial = () => Object.keys(OFFICIAL).every(k => S.set[k] === OFFICIAL[k]);
+
+/**
+ * Summary line HTML; adds a "Muokatut säännöt" badge when the rules differ from the
+ * official ones, so nobody misses changed settings. `translate` is true when the
+ * HTML is inserted outside render() (render() translates the whole DOM itself).
+ */
+const summaryHtml = translate => {
+  const t = translate ? tx : x => x;
+  return (
+    esc(t(summaryText())) + (isOfficial() ? '' : ` <span class="badge">${esc(t('Muokatut säännöt'))}</span>`)
+  );
+};
 
 /** HTML for the home screen: language, game/tournament setup, follow, settings. */
 function homeView() {
   const s = S.set;
   return `<div class="top"><h1 style="margin:0">Snooker Shoot Out</h1><div class="row" style="flex:0 0 auto;gap:6px"><label class="langsel" data-notr><span class="sr">Kieli / Language</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><select id="langsel" aria-label="Kieli / Language">${LANGS.map(([c, n]) => `<option value="${c}" ${S.lang === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button data-a="share" style="flex:none">${live ? 'Jaa · live ' + esc(S.lc) : 'Jaa'}</button></div></div>
-  <p id="summary" style="color:var(--mute);margin-top:-4px">${summaryText()}</p>
+  <p id="summary" class="${isOfficial() ? '' : 'modified'}" style="margin-top:-4px">${summaryHtml(false)}</p>
   <div class="card"><div class="seg" style="margin-bottom:14px"><button class="${S.mode === 'single' ? 'on' : ''}" data-a="mode" data-v="single">Yksittäinen peli</button><button class="${S.mode === 'tour' ? 'on' : ''}" data-a="mode" data-v="tour">Turnaus</button></div>
   ${
     S.mode === 'single'
