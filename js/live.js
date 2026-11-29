@@ -261,6 +261,27 @@ function watchTour(t) {
     .join('')}</div>`;
 }
 
+/**
+ * Follower clock state, extrapolated from the last update: the scorer sends the
+ * clocks with a server timestamp, and the follower counts down from there.
+ * Used both when the view is rendered and by the 5 Hz loop, so a re-render after
+ * an update shows the right values immediately (no flicker).
+ */
+function watchClock(w) {
+  const el = w.run && !w.viol && whost ? Math.max(0, (nowS() - w.ts) / 1000) : 0,
+    sl = Math.max(0, N(w.sl) - el),
+    fl = Math.max(0, N(w.fl) - el),
+    L = N(w.lim) || 15;
+  return {
+    sl,
+    fl,
+    offset: 691 * (1 - (w.viol ? 0 : sl / L)),
+    color: sl <= 5 ? 'var(--bad)' : sl <= L / 2 ? 'var(--warn)' : 'var(--ink)',
+    sc: w.done ? '–' : Math.ceil(sl),
+    fc: fmt(fl),
+  };
+}
+
 /** HTML for the read-only follower view. */
 function watchView() {
   const top = `<div class="top"><button data-a="unwatch">‹ Valikko</button><small>Live · ${esc(wcode)}</small><button data-a="wsound" aria-pressed="${wsnd}" class="${wsnd ? '' : 'pri'}">${wsnd ? 'Äänet päällä' : 'Laita äänet päälle'}</button></div>`;
@@ -278,8 +299,9 @@ function watchView() {
       p = Array.isArray(w.p) ? w.p.slice(0, 2) : Object.values(w.p || {}).slice(0, 2),
       cur = N(w.cur);
     const next = w.ph === 'red' ? 'punainen' : w.ph === 'color' ? 'väri' : COL[N(w.nx)] || '';
-    h += `<div class="clock"><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="110" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="12"/><circle id="wring" class="ring" cx="120" cy="120" r="110" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" stroke-dasharray="691"/></svg>
-  <div class="in"><div class="sc" id="wsc">–</div><div class="fc" id="wfc">–</div><div class="lim">laukaisukello ${N(w.lim)} s</div></div></div>
+    const c = watchClock(w);
+    h += `<div class="clock"><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="110" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="12"/><circle id="wring" class="ring" cx="120" cy="120" r="110" fill="none" style="stroke:${c.color};stroke-dashoffset:${c.offset}" stroke-width="12" stroke-linecap="round" stroke-dasharray="691"/></svg>
+  <div class="in"><div class="sc" id="wsc">${c.sc}</div><div class="fc" id="wfc">${c.fc}</div><div class="lim">laukaisukello ${N(w.lim)} s</div></div></div>
   ${w.viol && !w.done ? '<div class="bih" style="background:var(--bad);color:#fff">Aikarike</div>' : ''}
   ${w.bih && !w.done && p[cur] ? `<div class="bih">Käsipallo: ${esc(p[cur].n)}</div>` : ''}
   ${w.done ? `<div class="bih">${(w.win === 0 || w.win === 1) && p[w.win] ? esc(p[w.win].n) + ' voitti' : 'Tasapeli – sininen pallo ratkaisee'}</div>` : ''}
@@ -335,23 +357,22 @@ function drawQR() {
  */
 setInterval(() => {
   if (S.view !== 'watch' || !wst) return;
-  const w = wst,
-    el = w.run && !w.viol && whost ? Math.max(0, (nowS() - w.ts) / 1000) : 0;
+  const w = wst;
   const st = nowS() - w.ts > 15000;
   if (st !== wstale) {
     wstale = st;
     render();
     return;
   }
-  const sl = Math.max(0, N(w.sl) - el),
-    fl = Math.max(0, N(w.fl) - el),
-    L = N(w.lim) || 15,
+  const c = watchClock(w),
+    sl = c.sl,
+    fl = c.fl,
     r = $('#wring');
   if (!r) return;
-  r.style.strokeDashoffset = String(691 * (1 - (w.viol ? 0 : sl / L)));
-  r.style.stroke = sl <= 5 ? 'var(--bad)' : sl <= L / 2 ? 'var(--warn)' : 'var(--ink)';
-  $('#wsc').textContent = w.done ? '–' : Math.ceil(sl);
-  $('#wfc').textContent = fmt(fl);
+  r.style.strokeDashoffset = String(c.offset);
+  r.style.stroke = c.color;
+  $('#wsc').textContent = c.sc;
+  $('#wfc').textContent = c.fc;
   if (wsnd && w.run && !w.viol && !w.done && whost && !wstale) {
     const sec = Math.ceil(sl);
     if (sec <= 5 && sec > 0 && sec !== wlastSec) {
