@@ -1,7 +1,9 @@
 // Service worker: offline support.
 // Network first, so updates appear immediately when online; the cache is used when offline.
+// Requests bypass the browser's HTTP cache (GitHub Pages lets browsers keep files for
+// 10 minutes), so a new version is picked up on the next launch, not 10 minutes later.
 // Bump CACHE when the file list changes.
-const CACHE = 'shootout-v12';
+const CACHE = 'shootout-v13';
 const FILES = [
   './', 'index.html', 'config.js', 'manifest.webmanifest',
   'js/translations.js', 'js/core.js', 'js/audio.js', 'js/match.js', 'js/tournament.js',
@@ -13,7 +15,7 @@ const FILES = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -28,7 +30,7 @@ self.addEventListener('fetch', e => {
   // Only handle our own files; Firebase traffic goes straight to the network.
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' }) // revalidate with the server every time
       .then(r => {
         const copy = r.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));
