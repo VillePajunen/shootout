@@ -113,6 +113,9 @@ function refreshVoiceSettings() {
 // Numeric settings with steppers (− value +)
 // ---------------------------------------------------------------------------
 
+/** Sizes a stepper's number field to its digits, so the number and unit stay centred together. */
+const fitValue = el => (el.style.width = String(el.value).length + 0.4 + 'ch');
+
 /** Allowed range [min, max] for each numeric setting. The split point cannot exceed the frame length. */
 const limits = k =>
   ({ reds: [1, 15], frame: [1, 30], split: [1, S.set.frame], sc1: [5, 60], sc2: [5, 60], vol: [10, 100] })[
@@ -136,6 +139,7 @@ function setSetting(k, n) {
     const [a, b] = limits(key);
     el.max = b;
     if (document.activeElement !== el || key !== k) el.value = S.set[key];
+    fitValue(el);
     document.querySelectorAll(`[data-step="${key}"]`).forEach(btn => {
       btn.disabled = +btn.dataset.d < 0 ? S.set[key] <= a : S.set[key] >= b;
     });
@@ -171,7 +175,7 @@ function homeView() {
   ]
     .map(
       ([k, l, unit]) =>
-        `<div class="srow"><label for="s_${k}">${l}</label><div class="stpr"><button data-step="${k}" data-d="-1" aria-label="Vähennä" ${s[k] <= limits(k)[0] ? 'disabled' : ''}>−</button><span class="sval"><input id="s_${k}" type="number" inputmode="numeric" pattern="[0-9]*" min="${limits(k)[0]}" max="${limits(k)[1]}" value="${s[k]}" data-set="${k}">${unit ? `<span class="unit">${unit}</span>` : ''}</span><button data-step="${k}" data-d="1" aria-label="Lisää" ${s[k] >= limits(k)[1] ? 'disabled' : ''}>+</button></div></div>`,
+        `<div class="srow"><label for="s_${k}">${l}</label><div class="stpr"><button data-step="${k}" data-d="-1" aria-label="Vähennä" ${s[k] <= limits(k)[0] ? 'disabled' : ''}>−</button><span class="sval"><input id="s_${k}" type="number" inputmode="numeric" pattern="[0-9]*" min="${limits(k)[0]}" max="${limits(k)[1]}" value="${s[k]}" data-set="${k}" style="width:${String(s[k]).length + 0.4}ch">${unit ? `<span class="unit">${unit}</span>` : ''}</span><button data-step="${k}" data-d="1" aria-label="Lisää" ${s[k] >= limits(k)[1] ? 'disabled' : ''}>+</button></div></div>`,
     )
     .join('')}</div>
   <div class="sgroup">Äänet</div>
@@ -534,6 +538,11 @@ document.addEventListener('change', e => {
   S.lang = e.target.value;
   save();
   render();
+});
+
+/** Resize a stepper value while typing. */
+document.addEventListener('input', e => {
+  if (e.target.matches && e.target.matches('.sval input')) fitValue(e.target);
 });
 
 /** Keep tournament player names while typing (no re-render, so focus stays). */
