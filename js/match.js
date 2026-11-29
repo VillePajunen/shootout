@@ -117,13 +117,13 @@ function resetShot(m) {
  *   'red2'  an extra red potted on the same shot (+1)
  *   'miss'  no pot, turn passes to the opponent
  *   'foul'  v penalty points to the opponent, who gets ball in hand
- * Every action starts the clocks if needed, records an undo snapshot,
+ * Scoring is only possible after the frame has been started. Every action records an undo snapshot,
  * advances the ball sequence and resets the shot clock.
  * Potting the black in the colour sequence ends the frame.
  */
 function act(type, v) {
   const m = S.m;
-  if (m.done) return;
+  if (m.done || !m.started) return; // scoring is locked until the frame is started
   if (type === 'pot' && !allowed(m, v)) return;
   if (type === 'red2' && !(m.ph === 'color' && m.reds > 0)) return;
   if (!m.started) {
@@ -278,7 +278,7 @@ function tick() {
   const f = m.viol ? 0 : m.shotLeft / L;
   r.style.strokeDashoffset = String(691 * (1 - f));
   r.style.stroke = m.shotLeft <= 5 ? 'var(--bad)' : m.shotLeft <= L / 2 ? 'var(--warn)' : 'var(--ink)';
-  $('#sc').textContent = m.started ? Math.ceil(m.shotLeft) : '–';
+  if (m.started) $('#sc').textContent = Math.ceil(m.shotLeft); // before the start it shows "Aloita frame"
   $('#fc').textContent = fmt(m.frameLeft);
   $('#lim').textContent = tx('laukaisukello ' + L + ' s');
   if (++saveT % 20 === 0) save();
@@ -312,14 +312,15 @@ function matchView() {
   const pl = m.p
     .map(
       (p, i) =>
-        `<button class="p ${i === m.cur && !m.done ? 'cur' : ''}" data-a="card" data-v="${i}" ${m.done ? 'disabled' : ''} aria-label="${i === m.cur ? esc(p.n) + ' lyö' : 'Vuoro pelaajalle ' + esc(p.n)}"><div class="n">${esc(p.n)}</div><div class="s">${p.s}</div><div class="b">${i === m.cur && m.brk ? 'Breikki ' + m.brk : p.hb ? 'Paras ' + p.hb : ''}</div><div class="hint">${i === m.cur ? 'Lyö nyt' : 'Napauta: vuoro tälle'}</div></button>`,
+        `<button class="p ${i === m.cur && !m.done ? 'cur' : ''}" data-a="card" data-v="${i}" ${m.done || !m.started ? 'disabled' : ''} aria-label="${i === m.cur ? esc(p.n) + ' lyö' : 'Vuoro pelaajalle ' + esc(p.n)}"><div class="n">${esc(p.n)}</div><div class="s">${p.s}</div><div class="b">${i === m.cur && m.brk ? 'Breikki ' + m.brk : p.hb ? 'Paras ' + p.hb : ''}</div><div class="hint">${i === m.cur ? 'Lyö nyt' : 'Napauta: vuoro tälle'}</div></button>`,
     )
     .join('');
-  const dis = m.done ? 'disabled' : '';
-  return `<div class="top"><button data-a="back">‹ ${S.m.tref ? 'Turnaus' : 'Valikko'}</button><small>${m.started ? (m.running ? 'Käynnissä' : 'Tauko') : 'Aloita lyömällä tai napauta kelloa'}</small><button data-a="share">${live ? 'Jaa · live ' + esc(S.lc) : 'Jaa'}</button><button data-a="mute" aria-pressed="${S.set.snd}">${S.set.snd ? 'Ääni päällä' : 'Mykistetty'}</button></div>
-  <div class="clock" data-a="clock" role="button" aria-label="Käynnistä tai nollaa laukaisukello">
+  // Scoring is locked until the frame has been started with the "Aloita frame" button.
+  const dis = m.done || !m.started ? 'disabled' : '';
+  return `<div class="top"><button data-a="back">‹ ${S.m.tref ? 'Turnaus' : 'Valikko'}</button><small>${m.started ? (m.running ? 'Käynnissä' : 'Tauko') : 'Valmis'}</small><button data-a="share">${live ? 'Jaa · live ' + esc(S.lc) : 'Jaa'}</button><button data-a="mute" aria-pressed="${S.set.snd}">${S.set.snd ? 'Ääni päällä' : 'Mykistetty'}</button></div>
+  <div class="clock${m.started ? '' : ' idle'}" data-a="clock" role="button" aria-label="${m.started ? 'Nollaa laukaisukello' : 'Aloita frame'}">
     <svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="110" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="12"/><circle id="ring" class="ring" cx="120" cy="120" r="110" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" stroke-dasharray="691" stroke-dashoffset="0"/></svg>
-    <div class="in"><div class="sc" id="sc">–</div><div class="fc" id="fc">${fmt(m.frameLeft)}</div><div class="lim" id="lim">laukaisukello ${L} s</div></div>
+    <div class="in"><div class="sc${m.started ? '' : ' start'}" id="sc">${m.started ? Math.ceil(m.shotLeft) : 'Aloita frame'}</div><div class="fc" id="fc">${fmt(m.frameLeft)}</div><div class="lim" id="lim">laukaisukello ${L} s</div></div>
   </div>
   <div id="toast" class="bih" hidden></div>
   ${m.bih && !m.done ? `<div class="bih">Käsipallo: ${esc(m.p[m.cur].n)}</div>` : ''}
@@ -328,7 +329,7 @@ function matchView() {
   ${need ? `<div class="note" style="text-align:center;margin:-4px 0 8px">${esc(m.p[lo].n)} tarvitsee snookereita</div>` : ''}
   <div class="tag">Seuraavaksi: <b>${m.ph === 'red' ? 'punainen' : m.ph === 'color' ? 'väri' : COL[m.nx]}</b> (${esc(m.p[m.cur].n)})</div>
   <div class="balls">${BALLS.map(([v, c, t]) => `<button class="ball" ${dis || (allowed(m, v) ? '' : 'disabled')} style="background:${c};color:${t}" data-a="pot" data-v="${v}" aria-label="${v} pistettä">${v}</button>`).join('')}</div>
-  <div class="row" style="margin-bottom:10px"><button ${m.done || m.ph !== 'color' || m.reds < 1 ? 'disabled' : ''} data-a="red2">+1 punainen samalla lyönnillä</button><button ${m.done || m.ph === 'seq' || m.reds < 1 ? 'disabled' : ''} data-a="redoff">Punainen putosi virheessä</button></div>
+  <div class="row" style="margin-bottom:10px"><button ${dis || m.ph !== 'color' || m.reds < 1 ? 'disabled' : ''} data-a="red2">+1 punainen samalla lyönnillä</button><button ${dis || m.ph === 'seq' || m.reds < 1 ? 'disabled' : ''} data-a="redoff">Punainen putosi virheessä</button></div>
   <div class="tag">Virhe – pisteet ja käsipallo vastustajalle</div>
   <div class="fouls">${[4, 5, 6, 7].map(v => `<button ${dis} data-a="foul" data-v="${v}">+${v}</button>`).join('')}</div>
   <div class="acts">
@@ -337,7 +338,7 @@ function matchView() {
     <button ${m.hist.length ? '' : 'disabled'} data-a="undo">Kumoa</button>
   </div>
   <div class="row" style="margin-top:10px"><button ${dis} data-a="endask">Päätä frame</button><button data-a="swap" ${m.started ? 'disabled' : ''}>Vaihda aloittaja</button></div>
-  <p class="note">Napauta kelloa käynnistääksesi tai nollataksesi laukaisukellon (esim. pallon siivous). Pussitus, ohi ja virhe nollaavat sen automaattisesti. Vuoron voi vaihtaa myös napauttamalla vastustajan korttia. Jokaisessa lyönnissä pallon on osuttava valliin tai mentävä pussiin, muuten virhe.</p>`;
+  <p class="note">Paina Aloita frame aloituslyönnin hetkellä. Sen jälkeen kellon napautus nollaa laukaisukellon (esim. pallon siivous). Pussitus, ohi ja virhe nollaavat sen automaattisesti. Vuoron voi vaihtaa myös napauttamalla vastustajan korttia. Jokaisessa lyönnissä pallon on osuttava valliin tai mentävä pussiin, muuten virhe.</p>`;
 }
 
 /** Rows of the end-of-frame statistics table: [label, player field]. */

@@ -51,7 +51,9 @@ window.I18N = {
       Käynnissä: 'Running',
       Tauko: 'Pause',
       Jatka: 'Resume',
-      'Aloita lyömällä tai napauta kelloa': 'Start by scoring a shot or tap the clock',
+      Valmis: 'Ready',
+      'Aloita frame': 'Start frame',
+      'Nollaa laukaisukello': 'Reset shot clock',
       'Ääni päällä': 'Sound on',
       Mykistetty: 'Muted',
       'Äänet päällä': 'Sounds on',
@@ -79,8 +81,8 @@ window.I18N = {
       Kumoa: 'Undo',
       'Päätä frame': 'End frame',
       'Vaihda aloittaja': 'Swap breaker',
-      'Napauta kelloa käynnistääksesi tai nollataksesi laukaisukellon (esim. pallon siivous). Pussitus, ohi ja virhe nollaavat sen automaattisesti. Vuoron voi vaihtaa myös napauttamalla vastustajan korttia. Jokaisessa lyönnissä pallon on osuttava valliin tai mentävä pussiin, muuten virhe.':
-        'Tap the clock to start or reset the shot clock (e.g. ball cleaning). A pot, miss or foul resets it automatically. You can also switch turns by tapping the opponent’s card. On every shot a ball must hit a cushion or be potted, otherwise it is a foul.',
+      'Paina Aloita frame aloituslyönnin hetkellä. Sen jälkeen kellon napautus nollaa laukaisukellon (esim. pallon siivous). Pussitus, ohi ja virhe nollaavat sen automaattisesti. Vuoron voi vaihtaa myös napauttamalla vastustajan korttia. Jokaisessa lyönnissä pallon on osuttava valliin tai mentävä pussiin, muuten virhe.':
+        'Tap Start frame on the break-off shot. After that, tapping the clock resets the shot clock (e.g. ball cleaning). A pot, miss or foul resets it automatically. You can also switch turns by tapping the opponent\u2019s card. On every shot a ball must hit a cushion or be potted, otherwise it is a foul.',
       Aikarike: 'Shot clock violation',
       'Ei rikettä': 'No violation',
       'Päätetäänkö frame?': 'End the frame?',

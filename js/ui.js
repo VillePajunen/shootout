@@ -75,6 +75,9 @@ function focusPlayer(i) {
   if (el) el.focus();
 }
 
+/** A default name ("Pelaaja 1" / "Player 2") is shown as a placeholder, not as a value. */
+const customName = n => (/^(Pelaaja|Player) [12]$/.test(n || '') ? '' : n || '');
+
 /** HTML for the home screen: language, game/tournament setup, follow, settings. */
 function homeView() {
   const s = S.set;
@@ -83,7 +86,7 @@ function homeView() {
   <div class="card"><div class="seg" style="margin-bottom:14px"><button class="${S.mode === 'single' ? 'on' : ''}" data-a="mode" data-v="single">Yksittäinen peli</button><button class="${S.mode === 'tour' ? 'on' : ''}" data-a="mode" data-v="tour">Turnaus</button></div>
   ${
     S.mode === 'single'
-      ? `<div class="row"><div><label for="n0">Pelaaja 1 (aloittaa)</label><input id="n0" value="${esc(S.names[0])}"></div><div><label for="n1">Pelaaja 2</label><input id="n1" value="${esc(S.names[1])}"></div></div><p class="note">Ratkaise aloittaja lagilla: kumpikin lyö valkoisen baulk-viivalta yläpäätyyn ja takaisin, lähemmäs alavallia jäänyt valitsee.</p><button class="pri" style="width:100%" data-a="startSingle">Aloita peli</button>`
+      ? `<div class="row"><div><label for="n0">Pelaaja 1 (aloittaa)</label><input id="n0" value="${esc(customName(S.names[0]))}" placeholder="Pelaaja 1" autocomplete="off"></div><div><label for="n1">Pelaaja 2</label><input id="n1" value="${esc(customName(S.names[1]))}" placeholder="Pelaaja 2" autocomplete="off"></div></div><p class="note">Ratkaise aloittaja lagilla: kumpikin lyö valkoisen baulk-viivalta yläpäätyyn ja takaisin, lähemmäs alavallia jäänyt valitsee.</p><button class="pri" style="width:100%" data-a="startSingle">Aloita peli</button>`
       : `${tourPlayersForm()}<p class="note">Pudotuspeli, parit arvotaan joka kierrokselle uudelleen kuten ammattilaisturnauksessa. Pariton määrä → vapaa vuoro.</p><button class="pri" style="width:100%" data-a="startTour">${S.t && !S.t.champ ? 'Aloita uusi turnaus' : 'Arvo 1. kierros'}</button>${S.t && !S.t.champ ? '<button style="width:100%;margin-top:8px" data-a="toTourView">Jatka käynnissä olevaa turnausta</button>' : ''}`
   }
   </div>
@@ -432,6 +435,22 @@ document.addEventListener('input', e => {
   S.tplayers[+i] = e.target.value;
   save();
   refreshPlayerInfo();
+});
+
+/**
+ * Selects the whole name when a name field gets focus, so typing replaces it.
+ * Deferred because some browsers (iOS Safari) place the caret after the focus event.
+ */
+document.addEventListener('focusin', e => {
+  const el = e.target;
+  if (!el.matches || !el.matches('#n0, #n1, [data-tp]') || !el.value) return;
+  setTimeout(() => {
+    try {
+      el.setSelectionRange(0, el.value.length);
+    } catch (err) {
+      el.select();
+    }
+  }, 0);
 });
 
 /** Enter in a player field moves to the next field, adding one after the last. */
