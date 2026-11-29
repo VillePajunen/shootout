@@ -601,10 +601,8 @@ document.addEventListener('click', e => {
     pot() {
       act('pot', +v);
     },
-    red2() {
-      act('red2');
-    },
     redoff: redOff,
+    redon: redOn,
     foul() {
       act('foul', +v);
     },

@@ -77,8 +77,13 @@ const snap = m =>
     JSON.stringify({ p: m.p, cur: m.cur, bih: m.bih, brk: m.brk, reds: m.reds, ph: m.ph, nx: m.nx }),
   );
 
-/** Is a pot of value v legal in the current phase? (strict red–colour sequence) */
-const allowed = (m, v) => (m.ph === 'red' ? v === 1 : m.ph === 'color' ? v > 1 : v === m.nx);
+/**
+ * Is a pot of value v legal in the current phase? (strict red–colour sequence)
+ * After a red, a colour is on; another red can only mean a second red potted on
+ * the same shot, so the red button stays active for that.
+ */
+const allowed = (m, v) =>
+  m.ph === 'red' ? v === 1 : m.ph === 'color' ? v > 1 || (v === 1 && m.reds > 0) : v === m.nx;
 
 /** Ball names by value (Finnish source strings; translated at render). */
 const COL = ['', 'punainen', 'keltainen', 'vihreä', 'ruskea', 'sininen', 'pinkki', 'musta'];
@@ -114,7 +119,6 @@ function resetShot(m) {
 /**
  * Applies one scoring action to the current match.
  *   'pot'   v points potted by the player at the table (must be legal)
- *   'red2'  an extra red potted on the same shot (+1)
  *   'miss'  no pot, turn passes to the opponent
  *   'foul'  v penalty points to the opponent, who gets ball in hand
  * Scoring is only possible after the frame has been started. Every action records an undo snapshot,
@@ -125,7 +129,6 @@ function act(type, v) {
   const m = S.m;
   if (m.done || !m.started) return; // scoring is locked until the frame is started
   if (type === 'pot' && !allowed(m, v)) return;
-  if (type === 'red2' && !(m.ph === 'color' && m.reds > 0)) return;
   if (!m.started) {
     m.started = true;
     m.running = true;
@@ -143,15 +146,10 @@ function act(type, v) {
     if (m.ph === 'red') {
       m.reds--;
       m.ph = 'color';
+    } else if (m.ph === 'color' && v === 1) {
+      m.reds--; // another red on the same shot; a colour is still on
     } else if (m.ph === 'color') afterColour(m);
     else m.nx++;
-  }
-  if (type === 'red2') {
-    m.reds--;
-    m.p[m.cur].s += 1;
-    m.brk += 1;
-    m.p[m.cur].pots++;
-    m.p[m.cur].hb = Math.max(m.p[m.cur].hb, m.brk);
   }
   if (type === 'miss') {
     afterColour(m);
@@ -181,16 +179,33 @@ function act(type, v) {
   render();
 }
 
-/** A red left the table without scoring (potted in a foul). */
+/** Can a red be removed without scoring (reds counter −)? */
+const canRedOff = m => m.started && !m.done && m.reds > 0 && m.ph !== 'seq';
+
+/** Can a removed red be put back (reds counter +)? Not once the colour sequence is under way. */
+const canRedOn = m => m.started && !m.done && m.reds < S.set.reds && (m.ph !== 'seq' || m.nx === 2);
+
+/** Reds counter −: a red left the table without scoring (e.g. potted in a foul). */
 function redOff() {
   const m = S.m;
-  if (m.done || m.reds < 1 || m.ph === 'seq') return;
+  if (!canRedOff(m)) return;
   snap(m);
   m.reds--;
   if (m.reds === 0 && m.ph === 'red') {
     m.ph = 'seq';
     m.nx = 2;
   }
+  save();
+  render();
+}
+
+/** Reds counter +: corrects the count by putting a red back. */
+function redOn() {
+  const m = S.m;
+  if (!canRedOn(m)) return;
+  snap(m);
+  m.reds++;
+  if (m.ph === 'seq') m.ph = 'red'; // a red is on again
   save();
   render();
 }
@@ -325,11 +340,10 @@ function matchView() {
   <div id="toast" class="bih" hidden></div>
   ${m.bih && !m.done ? `<div class="bih">Käsipallo: ${esc(m.p[m.cur].n)}</div>` : ''}
   <div class="pl">${pl}</div>
-  <div class="info"><span>Punaisia <b>${m.reds}</b></span><span>Pöydällä <b>${rem}</b></span><span>Ero <b>${diff}</b></span></div>
+  <div class="info"><span class="redc">Punaisia <button class="mini" data-a="redoff" aria-label="Poista punainen ilman pisteitä" ${canRedOff(m) ? '' : 'disabled'}>−</button><b>${m.reds}</b><button class="mini" data-a="redon" aria-label="Palauta punainen" ${canRedOn(m) ? '' : 'disabled'}>+</button></span><span>Pöydällä <b>${rem}</b></span><span>Ero <b>${diff}</b></span></div>
   ${need ? `<div class="note" style="text-align:center;margin:-4px 0 8px">${esc(m.p[lo].n)} tarvitsee snookereita</div>` : ''}
   <div class="tag">Seuraavaksi: <b>${m.ph === 'red' ? 'punainen' : m.ph === 'color' ? 'väri' : COL[m.nx]}</b> (${esc(m.p[m.cur].n)})</div>
   <div class="balls">${BALLS.map(([v, c, t]) => `<button class="ball" ${dis || (allowed(m, v) ? '' : 'disabled')} style="background:${c};color:${t}" data-a="pot" data-v="${v}" aria-label="${v} pistettä">${v}</button>`).join('')}</div>
-  <div class="row" style="margin-bottom:10px"><button ${dis || m.ph !== 'color' || m.reds < 1 ? 'disabled' : ''} data-a="red2">+1 punainen samalla lyönnillä</button><button ${dis || m.ph === 'seq' || m.reds < 1 ? 'disabled' : ''} data-a="redoff">Punainen putosi virheessä</button></div>
   <div class="tag">Virhe – pisteet ja käsipallo vastustajalle</div>
   <div class="fouls">${[4, 5, 6, 7].map(v => `<button ${dis} data-a="foul" data-v="${v}">+${v}</button>`).join('')}</div>
   <div class="acts">
@@ -338,7 +352,8 @@ function matchView() {
     <button ${m.hist.length ? '' : 'disabled'} data-a="undo">Kumoa</button>
   </div>
   <div class="row" style="margin-top:10px"><button ${dis} data-a="endask">Päätä frame</button><button data-a="swap" ${m.started ? 'disabled' : ''}>Vaihda aloittaja</button></div>
-  <p class="note">Paina Aloita frame aloituslyönnin hetkellä. Sen jälkeen kellon napautus nollaa laukaisukellon (esim. pallon siivous). Pussitus, ohi ja virhe nollaavat sen automaattisesti. Vuoron voi vaihtaa myös napauttamalla vastustajan korttia. Jokaisessa lyönnissä pallon on osuttava valliin tai mentävä pussiin, muuten virhe.</p>`;
+  <p class="note">Paina Aloita frame aloituslyönnin hetkellä. Sen jälkeen kellon napautus nollaa laukaisukellon (esim. pallon siivous). Pussitus, ohi ja virhe nollaavat sen automaattisesti. Vuoron voi vaihtaa myös napauttamalla vastustajan korttia. Jokaisessa lyönnissä pallon on osuttava valliin tai mentävä pussiin, muuten virhe.</p>
+  <p class="note" style="text-align:center"><button class="link" data-a="report">Ilmoita viasta</button></p>`;
 }
 
 /** Rows of the end-of-frame statistics table: [label, player field]. */

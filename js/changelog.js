@@ -15,6 +15,20 @@
 
 const RELEASES = [
   {
+    v: '1.2.0',
+    date: '29.11.2026',
+    fi: [
+      'Punaisten laskurissa −/+ -napit: − poistaa punaisen ilman pisteitä (esim. virheessä pussiin mennyt), + palauttaa.',
+      'Useampi punainen samalla lyönnillä: paina punaista palloa uudelleen. Erillinen nappi poistettu.',
+      'Ilmoita viasta -linkki myös pelinäkymässä.',
+    ],
+    en: [
+      'Reds counter now has −/+ buttons: − removes a red without points (e.g. potted in a foul), + puts one back.',
+      'Several reds on the same shot: tap the red ball again. The separate button is gone.',
+      'Report a bug link also in the match view.',
+    ],
+  },
+  {
     v: '1.1.1',
     date: '29.11.2026',
     fi: [
