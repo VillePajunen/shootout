@@ -1,7 +1,7 @@
 // Service worker: offline support.
 // Network first, so updates appear immediately when online; the cache is used when offline.
 // Bump CACHE when the file list changes.
-const CACHE = 'shootout-v9';
+const CACHE = 'shootout-v10';
 const FILES = [
   './', 'index.html', 'config.js', 'manifest.webmanifest',
   'js/translations.js', 'js/core.js', 'js/audio.js', 'js/match.js', 'js/tournament.js',

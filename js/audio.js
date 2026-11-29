@@ -120,6 +120,13 @@ const tone = (f, d, type = 'square', at = 0) => {
 };
 
 /** Speaks a (Finnish source) phrase in the current language, if voice is enabled. */
+/**
+ * Speaks a phrase after a delay, so it does not overlap the tone that announces it.
+ * @param {string} t   Finnish source phrase
+ * @param {number} ms  delay in milliseconds (the length of the preceding tones)
+ */
+const sayAfter = (t, ms) => setTimeout(() => say(t), ms);
+
 const say = t => {
   if (!S.set.snd || !S.set.voice) return;
   try {
@@ -131,7 +138,10 @@ const say = t => {
   } catch (e) {}
 };
 
-/** All sound cues used by the app. Each is a short tone pattern, some with speech. */
+/**
+ * All sound cues used by the app. Each is a short tone pattern, some with speech.
+ * Speech starts only after the tones have finished, so both are audible.
+ */
 const SND = {
   start() {
     tone(880, 0.15);
@@ -143,22 +153,22 @@ const SND = {
   expire() {
     tone(220, 0.9, 'sawtooth');
     tone(165, 0.9, 'sawtooth');
-    say('Aika');
+    sayAfter('Aika', 1000);
   },
   split() {
     tone(660, 0.18);
     tone(880, 0.18, 'square', 0.22);
-    say('Laukaisukello ' + S.set.sc2 + ' sekuntia');
+    sayAfter('Laukaisukello ' + S.set.sc2 + ' sekuntia', 500);
   },
   lastMin() {
     [0, 0.25, 0.5].forEach(a => tone(990, 0.15, 'square', a));
-    say('Viimeinen minuutti');
+    sayAfter('Viimeinen minuutti', 750);
   },
   end() {
     tone(523, 0.35, 'sawtooth');
     tone(392, 0.35, 'sawtooth', 0.38);
     tone(262, 0.9, 'sawtooth', 0.76);
-    say('Frame päättyi');
+    sayAfter('Frame päättyi', 1800);
   },
   foul() {
     tone(300, 0.25, 'triangle');
