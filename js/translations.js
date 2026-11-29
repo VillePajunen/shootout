@@ -52,6 +52,11 @@ window.I18N = {
       Tauko: 'Pause',
       Jatka: 'Resume',
       Valmis: 'Ready',
+      Puheääni: 'Voice',
+      Automaattinen: 'Automatic',
+      'Ei puheääntä tälle kielelle': 'No voice for this language',
+      'Luonnollisin ääni: Edge-selain tai iPhonen parannettu ääni (Asetukset → Käyttöapu → Puhuttu sisältö → Äänet). Voit myös käyttää pelkkiä äänimerkkejä.':
+        'Most natural voice: the Edge browser or an iPhone enhanced voice (Settings → Accessibility → Spoken Content → Voices). You can also use beeps only.',
       'Aloita frame': 'Start frame',
       'Nollaa laukaisukello': 'Reset shot clock',
       'Ääni päällä': 'Sound on',

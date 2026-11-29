@@ -70,24 +70,44 @@ const unlock = () => {
     src.start(0);
   } catch (e) {}
   try {
+    // iOS only allows speech after one has been started from a user gesture. An empty or
+    // silent utterance is not always enough, so speak a real word very quietly and fast.
     if (!spoke && window.speechSynthesis) {
-      const u = new SpeechSynthesisUtterance(' ');
-      u.volume = 0;
+      loadVoices();
+      const u = new SpeechSynthesisUtterance('.');
+      const v = pickVoice();
+      if (v) setVoice(u, v);
+      u.lang = v ? v.lang : speechLang();
+      u.volume = 0.01;
+      u.rate = 2;
       speechSynthesis.speak(u);
       spoke = true;
     }
   } catch (e) {}
 };
 
-/** Human-readable audio status, shown by the "Test sounds" button. */
+/** Human-readable audio and speech status, shown by the "Test sounds" button. */
 const audioState = () => {
   const en = S.lang !== 'fi',
-    a = ac ? ac.state : en ? 'not created' : 'ei luotu';
-  return (
-    (en ? 'Sound: ' : 'Ääni: ') +
-    (a === 'running' ? (en ? 'working' : 'toimii') : a) +
-    (keep && !keep.paused ? (en ? ' · iOS unlock on' : ' · iOS-avaus päällä') : '')
-  );
+    a = ac ? ac.state : en ? 'not created' : 'ei luotu',
+    v = pickVoice(),
+    n = langVoices().length;
+  const parts = [
+    (en ? 'Sound: ' : 'Ääni: ') + (a === 'running' ? (en ? 'working' : 'toimii') : a),
+    keep && !keep.paused ? (en ? 'iOS unlock on' : 'iOS-avaus päällä') : '',
+    (en ? 'voices: ' : 'puheääniä: ') + n + (v ? ' (' + v.name + ')' : ''),
+    (en ? 'speech: ' : 'puhe: ') +
+      (speechStatus === 'started'
+        ? en
+          ? 'started'
+          : 'alkoi'
+        : speechStatus === 'none'
+          ? en
+            ? 'not tried'
+            : 'ei kokeiltu'
+          : (en ? 'failed – ' : 'virhe – ') + speechStatus),
+  ];
+  return parts.filter(Boolean).join(' · ');
 };
 
 /**
@@ -120,23 +140,124 @@ const tone = (f, d, type = 'square', at = 0) => {
 };
 
 /** Speaks a (Finnish source) phrase in the current language, if voice is enabled. */
+// ---------------------------------------------------------------------------
+// Speech
+//
+// Uses the device's own text-to-speech voices. Quality varies a lot: Edge has
+// natural online voices, iPhone has downloadable "Enhanced"/"Premium" voices,
+// Firefox on Windows only has the old system voice. The best available voice
+// for the current language is picked automatically; the user can override it
+// in Settings (stored per language in S.set.voices by voiceURI).
+// ---------------------------------------------------------------------------
+
+/** All speech voices of the device. Filled asynchronously by the browser. */
+let voices = [];
+
+/** Last speech result for diagnostics: 'none', 'started' or an error code. */
+let speechStatus = 'none';
+
+/** Reads the voice list; browsers deliver it asynchronously (voiceschanged). */
+const loadVoices = () => {
+  try {
+    voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  } catch (e) {
+    voices = [];
+  }
+};
+
+/** BCP 47 language used for speech in the current UI language. */
+const speechLang = () => (S.lang === 'fi' ? 'fi-FI' : 'en-GB');
+
+/** Voices for the current UI language, best first. */
+const langVoices = () => {
+  const p = S.lang.toLowerCase();
+  return voices
+    .filter(
+      v =>
+        String(v.lang || '')
+          .toLowerCase()
+          .replace('_', '-')
+          .split('-')[0] === p,
+    )
+    .sort((a, b) => voiceScore(b) - voiceScore(a));
+};
+
+/**
+ * Rough quality score from the voice name/URI: natural, neural, online and
+ * enhanced/premium voices sound far better than basic system voices.
+ */
+const voiceScore = v => {
+  const id = (v.name || '') + ' ' + (v.voiceURI || '');
+  let s = 0;
+  if (/natural|neural|premium|enhanced|parannettu/i.test(id)) s += 4;
+  if (/online/i.test(id) || v.localService === false) s += 2;
+  if (String(v.lang || '').replace('_', '-') === speechLang()) s += 1;
+  return s;
+};
+
+/** Assigns a voice to an utterance; ignored if the browser rejects it. */
+const setVoice = (u, v) => {
+  try {
+    u.voice = v;
+  } catch (e) {}
+};
+
+/** Is a good-quality voice available for the current language? */
+const hasGoodVoice = () => langVoices().some(v => voiceScore(v) >= 4);
+
+/** The voice to use: the user's choice for this language if available, otherwise the best one. */
+const pickVoice = () => {
+  const list = langVoices();
+  const chosen = (S.set.voices || {})[S.lang];
+  return (chosen && list.find(v => v.voiceURI === chosen)) || list[0] || null;
+};
+
+if (window.speechSynthesis) {
+  loadVoices();
+  try {
+    speechSynthesis.addEventListener('voiceschanged', () => {
+      loadVoices();
+      if (typeof refreshVoiceSettings === 'function') refreshVoiceSettings();
+    });
+  } catch (e) {}
+}
+
+/**
+ * Speaks a (Finnish source) phrase in the current language, if voice is enabled.
+ * Note: calling speechSynthesis.cancel() immediately before speak() makes iOS drop
+ * the new utterance, so an ongoing utterance is cancelled and the new one is
+ * spoken a moment later instead.
+ */
+const say = t => {
+  if (!S.set.snd || !S.set.voice || !window.speechSynthesis) return;
+  try {
+    const ss = speechSynthesis;
+    const u = new SpeechSynthesisUtterance(tx(t));
+    const v = pickVoice();
+    if (v) setVoice(u, v);
+    u.lang = v ? v.lang : speechLang();
+    u.volume = S.set.vol / 100;
+    u.onstart = () => (speechStatus = 'started');
+    u.onerror = e => (speechStatus = (e && e.error) || 'error');
+    const go = () => {
+      ss.resume(); // iOS can leave the queue paused after the app was in the background
+      ss.speak(u);
+    };
+    if (ss.speaking || ss.pending) {
+      ss.cancel();
+      setTimeout(go, 120);
+    } else go();
+  } catch (e) {
+    speechStatus = 'exception';
+  }
+};
+
 /**
  * Speaks a phrase after a delay, so it does not overlap the tone that announces it.
  * @param {string} t   Finnish source phrase
  * @param {number} ms  delay in milliseconds (the length of the preceding tones)
  */
 const sayAfter = (t, ms) => setTimeout(() => say(t), ms);
-
-const say = t => {
-  if (!S.set.snd || !S.set.voice) return;
-  try {
-    const u = new SpeechSynthesisUtterance(tx(t));
-    u.lang = S.lang === 'fi' ? 'fi-FI' : 'en-GB';
-    u.volume = S.set.vol / 100;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-  } catch (e) {}
-};
 
 /**
  * All sound cues used by the app. Each is a short tone pattern, some with speech.

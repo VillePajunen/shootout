@@ -78,6 +78,37 @@ function focusPlayer(i) {
 /** A default name ("Pelaaja 1" / "Player 2") is shown as a placeholder, not as a value. */
 const customName = n => (/^(Pelaaja|Player) [12]$/.test(n || '') ? '' : n || '');
 
+/** Options for the speech voice picker: automatic first, then the device's voices, best first. */
+function voiceOptionsHtml() {
+  const list = langVoices(),
+    chosen = (S.set.voices || {})[S.lang] || '',
+    best = list[0];
+  if (!list.length) return `<option value="">${esc(tx('Ei puheääntä tälle kielelle'))}</option>`;
+  return (
+    `<option value="" ${chosen ? '' : 'selected'}>${esc(tx('Automaattinen'))} (${esc(best.name)})</option>` +
+    list
+      .map(
+        v =>
+          `<option value="${esc(v.voiceURI)}" ${v.voiceURI === chosen ? 'selected' : ''}>${esc(v.name)}</option>`,
+      )
+      .join('')
+  );
+}
+
+/** Advice shown when the device has no good voice for the current language. */
+const voiceHint = () =>
+  hasGoodVoice()
+    ? ''
+    : 'Luonnollisin ääni: Edge-selain tai iPhonen parannettu ääni (Asetukset → Käyttöapu → Puhuttu sisältö → Äänet). Voit myös käyttää pelkkiä äänimerkkejä.';
+
+/** Updates the voice picker and hint when the browser delivers its voice list (no re-render). */
+function refreshVoiceSettings() {
+  const sel = $('#voicesel');
+  if (sel) sel.innerHTML = voiceOptionsHtml();
+  const h = $('#voicehint');
+  if (h) h.textContent = tx(voiceHint());
+}
+
 /** HTML for the home screen: language, game/tournament setup, follow, settings. */
 function homeView() {
   const s = S.set;
@@ -110,7 +141,9 @@ function homeView() {
     <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--ink)"><input type="checkbox" style="width:22px;min-height:22px" data-chk="voice" ${s.voice ? 'checked' : ''}> Puhutut ilmoitukset</label>
     <div><label for="vol" id="volLabel">Äänenvoimakkuus ${s.vol} %</label><input id="vol" type="range" min="10" max="100" step="10" value="${s.vol}" data-set="vol" style="padding:0"></div>
   </div>
-  <button style="margin-top:10px" data-a="test">Testaa äänet</button> <span id="ast" class="note"></span>
+  <div style="margin-top:12px"><label for="voicesel">Puheääni</label><select id="voicesel" class="sel" data-notr>${voiceOptionsHtml()}</select></div>
+  <p class="note warn" id="voicehint">${voiceHint()}</p>
+  <button style="margin-top:10px" data-a="test">Testaa äänet</button> <span id="ast" class="note" data-notr></span>
   <button style="margin-top:10px" data-a="defaults">Palauta viralliset (15 punaista, 10 / 5 / 15 / 10)</button></details>
   <p class="note">Säännöt mukailevat WPBSA:n Shoot Out -sääntöjä. Tasatilanteessa sininen pallo ratkaisee.</p>`;
 }
@@ -359,10 +392,13 @@ document.addEventListener('click', e => {
       render();
     },
     test() {
-      setTimeout(() => {
+      // Show the status after the spoken "Viisi" should have started, and again at the end.
+      const show = () => {
         const e = $('#ast');
         if (e) e.textContent = audioState();
-      }, 300);
+      };
+      setTimeout(show, 1800);
+      setTimeout(show, 7000);
       SND.start();
       [5, 4, 3, 2, 1].forEach((x, i) =>
         setTimeout(
@@ -418,6 +454,15 @@ document.addEventListener('change', e => {
   S.set[c] = e.target.checked;
   save();
   if (c === 'snd' && S.set.snd) SND.start();
+});
+
+/** Speech voice picker: store the choice for the current language and play a sample. */
+document.addEventListener('change', e => {
+  if (e.target.id !== 'voicesel') return;
+  S.set.voices = S.set.voices || {};
+  S.set.voices[S.lang] = e.target.value;
+  save();
+  say('Viimeinen minuutti');
 });
 
 /** Language picker. */

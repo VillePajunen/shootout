@@ -52,7 +52,8 @@ const fmt = t => {
  * view    'home' | 'match' | 'tour' | 'watch'
  * mode    'single' | 'tour'                 – selected tab on the home screen
  * set     settings: frame length (min), shot clock before/after split (s),
- *         split point (min), number of reds, sound on/off, volume (%), voice on/off
+ *         split point (min), number of reds, sound on/off, volume (%), voice on/off,
+ *         voices = chosen speech voice per language ({ fi: voiceURI }, empty = automatic)
  * names   last used player names for a single game
  * tplayers tournament player names, one per input field (may contain empty entries)
  * m       current match, or null (see newMatch() in match.js for its fields)
@@ -65,7 +66,7 @@ const fmt = t => {
 let S = {
   view: 'home',
   mode: 'single',
-  set: { frame: 10, sc1: 15, sc2: 10, split: 5, reds: 15, snd: true, vol: 80, voice: true },
+  set: { frame: 10, sc1: 15, sc2: 10, split: 5, reds: 15, snd: true, vol: 80, voice: true, voices: {} },
   names: ['Pelaaja 1', 'Pelaaja 2'],
   tplayers: [],
   m: null,
@@ -83,6 +84,7 @@ try {
     if (S.m) S.m.running = false;
     if (S.view === 'watch') S.view = 'home';
     if (!S.set.reds) S.set.reds = 15;
+    if (!S.set.voices) S.set.voices = {};
     if (S.set.snd === undefined) Object.assign(S.set, { snd: true, vol: 80, voice: true });
     if (S.m && S.m.reds === undefined) S.m = null;
     // Older versions kept tournament players as one text block, one name per line.
