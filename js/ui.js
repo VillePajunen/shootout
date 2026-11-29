@@ -171,6 +171,59 @@ const summaryHtml = translate => {
   );
 };
 
+// ---------------------------------------------------------------------------
+// Install as an app (home screen / desktop)
+//
+// Chrome and Edge (Android, Windows) fire beforeinstallprompt; the saved event
+// opens the browser's own install dialog. iOS Safari has no such API, so on
+// iPhone/iPad the button shows instructions for Share → Add to Home Screen.
+// The button is hidden when the app already runs installed (standalone).
+// ---------------------------------------------------------------------------
+
+/** Saved beforeinstallprompt event, or null when the browser offers no install dialog. */
+let installEvent = null;
+
+/** Is the iOS install instructions dialog open? */
+let installOpen = false;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); // show our own button instead of the browser's mini-infobar
+  installEvent = e;
+  if (S.view === 'home') render();
+});
+window.addEventListener('appinstalled', () => {
+  installEvent = null;
+  if (S.view === 'home') render();
+});
+
+/** Is the app running from the home screen / as an installed app? */
+const isStandalone = () =>
+  (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+/** iPhone or iPad (iPadOS reports itself as a Mac with touch). */
+const isIOS = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/** Show the install button? */
+const canInstall = () => !isStandalone() && (!!installEvent || isIOS());
+
+/** Download icon for the install button. */
+const DL_ICON =
+  '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/** The iOS Share icon (square with an up arrow), drawn in the instructions. */
+const SHARE_ICON =
+  '<svg class="ico" viewBox="0 0 24 24" aria-label="Jaa"><path d="M12 3v12M12 3L8 7M12 3l4 4M8 10H6v10h12V10h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/** HTML for the iOS "Add to Home Screen" instructions. */
+function installOv() {
+  return `<div class="ov"><div class="card" style="text-align:left"><h2>Lisää sovellus Koti-valikkoon</h2>
+  <ol class="steps"><li>Napauta Safarin Jaa-kuvaketta ${SHARE_ICON}<br><span class="note">Uusimmissa iOS-versioissa se löytyy ⋯-valikosta.</span></li><li>Valitse Lisää Koti-valikkoon</li><li>Napauta Lisää</li></ol>
+  <p class="note">Jos sivu on auki muussa sovelluksessa, avaa se ensin Safarissa.</p>
+  <button class="pri" style="width:100%;margin-top:8px" data-a="closeinstall">Sulje</button></div></div>`;
+}
+
 /** HTML for the home screen: language, game/tournament setup, follow, settings. */
 function homeView() {
   const s = S.set;
@@ -185,6 +238,7 @@ function homeView() {
   </div>
   <div class="card"><h2>Seuraa peliä</h2><div class="row" style="align-items:end"><div><label for="wcode">Kirjaajan live-koodi</label><input id="wcode" maxlength="4" autocapitalize="off" autocomplete="off" value="${esc(wcode || '')}"></div><button class="pri" data-a="watch" style="flex:0 0 auto">Seuraa</button></div>${wmsg ? `<p class="note">${esc(wmsg)}</p>` : ''}</div>
   ${S.m && !S.m.done ? '<button style="width:100%;margin-bottom:14px" data-a="resume">Jatka keskeneräistä peliä</button>' : ''}
+  ${canInstall() ? '<button class="install" data-a="install">' + DL_ICON + 'Asenna sovellus</button>' : ''}
   <details class="card" id="settings" ${settingsOpen ? 'open' : ''}><summary style="cursor:pointer;font-weight:600;min-height:28px">Asetukset</summary>
   <div class="sgroup">Peli</div>
   <div class="slist">${[
@@ -327,6 +381,24 @@ document.addEventListener('click', e => {
     share() {
       shareOpen = true;
       shareMsg = '';
+      render();
+    },
+    async install() {
+      if (installEvent) {
+        const ev = installEvent;
+        installEvent = null; // the event can only be used once
+        ev.prompt();
+        try {
+          await ev.userChoice;
+        } catch (err) {}
+        render();
+      } else {
+        installOpen = true;
+        render();
+      }
+    },
+    closeinstall() {
+      installOpen = false;
       render();
     },
     closeshare() {

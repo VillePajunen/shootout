@@ -358,6 +358,7 @@ const statTable = m =>
  */
 function overlay() {
   if (shareOpen) return shareOv();
+  if (installOpen) return installOv();
   const m = S.m;
   if (S.view !== 'match' || !m) return '';
   if (m.viol && !m.done)

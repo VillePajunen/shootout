@@ -52,6 +52,13 @@ window.I18N = {
       Tauko: 'Pause',
       Jatka: 'Resume',
       Valmis: 'Ready',
+      'Asenna sovellus': 'Install app',
+      'Lisää sovellus Koti-valikkoon': 'Add the app to your Home Screen',
+      'Napauta Safarin Jaa-kuvaketta': 'Tap Safari\u2019s Share icon',
+      'Valitse Lisää Koti-valikkoon': 'Choose Add to Home Screen',
+      'Napauta Lisää': 'Tap Add', 'Uusimmissa iOS-versioissa se löytyy ⋯-valikosta.': 'In the latest iOS versions it is in the ⋯ menu.',
+      'Jos sivu on auki muussa sovelluksessa, avaa se ensin Safarissa.':
+        'If the page is open in another app, open it in Safari first.',
       'Muokatut säännöt': 'Custom rules',
       Punaiset: 'Reds',
       'Framen pituus': 'Frame length',
