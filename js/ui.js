@@ -142,8 +142,8 @@ function setSetting(k, n) {
   }
   const sum = $('#summary');
   if (sum) sum.textContent = tx(summaryText());
-  const vol = $('#volLabel');
-  if (vol) vol.textContent = tx('Äänenvoimakkuus ' + S.set.vol + ' %');
+  const vol = $('#volVal');
+  if (vol) vol.textContent = S.set.vol + ' %';
 }
 
 /** HTML for the home screen: language, game/tournament setup, follow, settings. */
@@ -161,27 +161,29 @@ function homeView() {
   <div class="card"><h2>Seuraa peliä</h2><div class="row" style="align-items:end"><div><label for="wcode">Kirjaajan live-koodi</label><input id="wcode" maxlength="4" autocapitalize="off" autocomplete="off" value="${esc(wcode || '')}"></div><button class="pri" data-a="watch" style="flex:0 0 auto">Seuraa</button></div>${wmsg ? `<p class="note">${esc(wmsg)}</p>` : ''}</div>
   ${S.m && !S.m.done ? '<button style="width:100%;margin-bottom:14px" data-a="resume">Jatka keskeneräistä peliä</button>' : ''}
   <details class="card" id="settings" ${settingsOpen ? 'open' : ''}><summary style="cursor:pointer;font-weight:600;min-height:28px">Asetukset</summary>
-  <div class="stgrid">${[
-    ['reds', 'Punaisia (1–15)'],
-    ['frame', 'Framen pituus (min)'],
-    ['split', 'Lyhyempi kello alkaa (min)'],
-    ['sc1', 'Laukaisukello alussa (s)'],
-    ['sc2', 'Laukaisukello lopussa (s)'],
+  <div class="sgroup">Peli</div>
+  <div class="slist">${[
+    ['reds', 'Punaiset', ''],
+    ['frame', 'Framen pituus', 'min'],
+    ['split', 'Lyhyempi kello alkaa', 'min'],
+    ['sc1', 'Laukaisukello alussa', 's'],
+    ['sc2', 'Laukaisukello lopussa', 's'],
   ]
     .map(
-      ([k, l]) =>
-        `<div class="stp"><label for="s_${k}">${l}</label><div class="stpr"><button data-step="${k}" data-d="-1" aria-label="Vähennä" ${s[k] <= limits(k)[0] ? 'disabled' : ''}>−</button><input id="s_${k}" type="number" inputmode="numeric" pattern="[0-9]*" min="${limits(k)[0]}" max="${limits(k)[1]}" value="${s[k]}" data-set="${k}"><button data-step="${k}" data-d="1" aria-label="Lisää" ${s[k] >= limits(k)[1] ? 'disabled' : ''}>+</button></div></div>`,
+      ([k, l, unit]) =>
+        `<div class="srow"><label for="s_${k}">${l}</label><div class="stpr"><button data-step="${k}" data-d="-1" aria-label="Vähennä" ${s[k] <= limits(k)[0] ? 'disabled' : ''}>−</button><span class="sval"><input id="s_${k}" type="number" inputmode="numeric" pattern="[0-9]*" min="${limits(k)[0]}" max="${limits(k)[1]}" value="${s[k]}" data-set="${k}">${unit ? `<span class="unit">${unit}</span>` : ''}</span><button data-step="${k}" data-d="1" aria-label="Lisää" ${s[k] >= limits(k)[1] ? 'disabled' : ''}>+</button></div></div>`,
     )
     .join('')}</div>
-  <div class="row" style="margin-top:12px;align-items:end">
-    <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--ink)"><input type="checkbox" style="width:22px;min-height:22px" data-chk="snd" ${s.snd ? 'checked' : ''}> Äänet</label>
-    <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--ink)"><input type="checkbox" style="width:22px;min-height:22px" data-chk="voice" ${s.voice ? 'checked' : ''}> Puhutut ilmoitukset</label>
-    <div><label for="vol" id="volLabel">Äänenvoimakkuus ${s.vol} %</label><input id="vol" type="range" min="10" max="100" step="10" value="${s.vol}" data-set="vol" style="padding:0"></div>
+  <div class="sgroup">Äänet</div>
+  <div class="slist">
+    <label class="srow"><span>Äänet</span><input type="checkbox" class="switch" data-chk="snd" ${s.snd ? 'checked' : ''}></label>
+    <label class="srow"><span>Puhutut ilmoitukset</span><input type="checkbox" class="switch" data-chk="voice" ${s.voice ? 'checked' : ''}></label>
+    <div class="srow"><label for="vol">Äänenvoimakkuus</label><div class="volc"><input id="vol" type="range" min="10" max="100" step="10" value="${s.vol}" data-set="vol"><span id="volVal">${s.vol} %</span></div></div>
+    <div class="srow"><label for="voicesel">Puheääni</label><select id="voicesel" class="sel inline" data-notr>${voiceOptionsHtml()}</select></div>
   </div>
-  <div style="margin-top:12px"><label for="voicesel">Puheääni</label><select id="voicesel" class="sel" data-notr>${voiceOptionsHtml()}</select></div>
   <p class="note warn" id="voicehint">${voiceHint()}</p>
-  <button style="margin-top:10px" data-a="test">Testaa äänet</button> <span id="ast" class="note" data-notr></span>
-  <button style="margin-top:10px" data-a="defaults">Palauta viralliset (15 punaista, 10 / 5 / 15 / 10)</button></details>
+  <div class="sbtns"><button data-a="test">Testaa äänet</button><button data-a="defaults">Palauta viralliset</button></div>
+  <p class="note" id="ast" data-notr></p></details>
   <p class="note">Säännöt mukailevat WPBSA:n Shoot Out -sääntöjä. Tasatilanteessa sininen pallo ratkaisee.</p>`;
 }
 
