@@ -1,14 +1,13 @@
-// Sovelluksen asetukset. Katso OHJE.md, vaihe 2.
-// Liitä Firebase-konsolista kopioitu firebaseConfig tähän (korvaa null).
-// Esimerkki:
-// window.FIREBASE_CONFIG = {
-//   apiKey: "AIza...",
-//   authDomain: "shootout-xxxx.firebaseapp.com",
-//   databaseURL: "https://shootout-xxxx-default-rtdb.europe-west1.firebasedatabase.app",
-//   projectId: "shootout-xxxx",
-//   appId: "1:123:web:abc"
-// };
-window.FIREBASE_CONFIG = null;
+// Sovelluksen asetukset (Firebase live-seuranta).
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDH_WyS7BXuSJ4xECGqjQoNP9VMxUi5vto",
+  authDomain: "shootout-a47ce.firebaseapp.com",
+  databaseURL: "https://shootout-a47ce-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "shootout-a47ce",
+  storageBucket: "shootout-a47ce.firebasestorage.app",
+  messagingSenderId: "490936972085",
+  appId: "1:490936972085:web:ff65ba6da63c927beed27c"
+};
 
 // Valinnainen: sovelluksen julkinen osoite QR-koodeihin.
 // Jätä tyhjäksi selainversiossa. Tarvitaan vasta sovelluskauppaversiossa.
