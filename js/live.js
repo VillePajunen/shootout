@@ -281,7 +281,7 @@ function watchView() {
     h += `<div class="clock"><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="110" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="12"/><circle id="wring" class="ring" cx="120" cy="120" r="110" fill="none" stroke="var(--ink)" stroke-width="12" stroke-linecap="round" stroke-dasharray="691"/></svg>
   <div class="in"><div class="sc" id="wsc">–</div><div class="fc" id="wfc">–</div><div class="lim">laukaisukello ${N(w.lim)} s</div></div></div>
   ${w.viol && !w.done ? '<div class="bih" style="background:var(--bad);color:#fff">Aikarike</div>' : ''}
-  ${w.bih && !w.done && p[cur] ? `<div class="bih">Pallo kädessä: ${esc(p[cur].n)}</div>` : ''}
+  ${w.bih && !w.done && p[cur] ? `<div class="bih">Käsipallo: ${esc(p[cur].n)}</div>` : ''}
   ${w.done ? `<div class="bih">${(w.win === 0 || w.win === 1) && p[w.win] ? esc(p[w.win].n) + ' voitti' : 'Tasapeli – sininen pallo ratkaisee'}</div>` : ''}
   <div class="pl">${p.map((x, i) => `<div class="p ${i === cur && !w.done ? 'cur' : ''}"><div class="n">${esc(x.n)}</div><div class="s">${N(x.s)}</div><div class="b">${i === cur && N(w.brk) ? 'Breikki ' + N(w.brk) : N(x.hb) ? 'Paras ' + N(x.hb) : ''}</div></div>`).join('')}</div>
   <div class="info"><span>Punaisia <b>${N(w.reds)}</b></span><span>Pöydällä <b>${N(w.rem)}</b></span><span>Seuraavaksi <b>${esc(next)}</b></span></div>`;

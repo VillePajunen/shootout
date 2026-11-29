@@ -322,14 +322,14 @@ function matchView() {
     <div class="in"><div class="sc" id="sc">–</div><div class="fc" id="fc">${fmt(m.frameLeft)}</div><div class="lim" id="lim">laukaisukello ${L} s</div></div>
   </div>
   <div id="toast" class="bih" hidden></div>
-  ${m.bih && !m.done ? `<div class="bih">Pallo kädessä: ${esc(m.p[m.cur].n)} – valkoinen minne tahansa</div>` : ''}
+  ${m.bih && !m.done ? `<div class="bih">Käsipallo: ${esc(m.p[m.cur].n)}</div>` : ''}
   <div class="pl">${pl}</div>
   <div class="info"><span>Punaisia <b>${m.reds}</b></span><span>Pöydällä <b>${rem}</b></span><span>Ero <b>${diff}</b></span></div>
   ${need ? `<div class="note" style="text-align:center;margin:-4px 0 8px">${esc(m.p[lo].n)} tarvitsee snookereita</div>` : ''}
   <div class="tag">Seuraavaksi: <b>${m.ph === 'red' ? 'punainen' : m.ph === 'color' ? 'väri' : COL[m.nx]}</b> (${esc(m.p[m.cur].n)})</div>
   <div class="balls">${BALLS.map(([v, c, t]) => `<button class="ball" ${dis || (allowed(m, v) ? '' : 'disabled')} style="background:${c};color:${t}" data-a="pot" data-v="${v}" aria-label="${v} pistettä">${v}</button>`).join('')}</div>
   <div class="row" style="margin-bottom:10px"><button ${m.done || m.ph !== 'color' || m.reds < 1 ? 'disabled' : ''} data-a="red2">+1 punainen samalla lyönnillä</button><button ${m.done || m.ph === 'seq' || m.reds < 1 ? 'disabled' : ''} data-a="redoff">Punainen putosi virheessä</button></div>
-  <div class="tag">Virhe – pisteet vastustajalle, pallo kädessä</div>
+  <div class="tag">Virhe – pisteet ja käsipallo vastustajalle</div>
   <div class="fouls">${[4, 5, 6, 7].map(v => `<button ${dis} data-a="foul" data-v="${v}">+${v}</button>`).join('')}</div>
   <div class="acts">
     <button ${dis} data-a="miss">Ohi / vaihto</button>

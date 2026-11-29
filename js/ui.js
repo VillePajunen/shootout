@@ -6,11 +6,20 @@
  * There is no framework: state changes call save() and render().
  */
 
+/** Whether the Settings section is expanded; kept across re-renders (not persisted). */
+let settingsOpen = false;
+
+/** One-line summary of the current rules, shown under the title. */
+const summaryText = () => {
+  const s = S.set;
+  return `Yksi frame, ${s.reds} punaista, ${s.frame} min, laukaisukello ${s.sc1} s / ${s.sc2} s, kaikista virheistä käsipallo.`;
+};
+
 /** HTML for the home screen: language, game/tournament setup, follow, settings. */
 function homeView() {
   const s = S.set;
   return `<div class="top"><h1 style="margin:0">Snooker Shoot Out</h1><div class="row" style="flex:0 0 auto;gap:6px"><label class="langsel" data-notr><span class="sr">Kieli / Language</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><select id="langsel" aria-label="Kieli / Language">${LANGS.map(([c, n]) => `<option value="${c}" ${S.lang === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label><button data-a="share" style="flex:none">${live ? 'Jaa · live ' + esc(S.lc) : 'Jaa'}</button></div></div>
-  <p style="color:var(--mute);margin-top:-4px">Yksi frame, ${s.reds} punaista, ${s.frame} min, laukaisukello ${s.sc1} s / ${s.sc2} s, kaikista virheistä pallo kädessä.</p>
+  <p id="summary" style="color:var(--mute);margin-top:-4px">${summaryText()}</p>
   <div class="card"><div class="seg" style="margin-bottom:14px"><button class="${S.mode === 'single' ? 'on' : ''}" data-a="mode" data-v="single">Yksittäinen peli</button><button class="${S.mode === 'tour' ? 'on' : ''}" data-a="mode" data-v="tour">Turnaus</button></div>
   ${
     S.mode === 'single'
@@ -20,7 +29,7 @@ function homeView() {
   </div>
   <div class="card"><h2>Seuraa peliä</h2><div class="row" style="align-items:end"><div><label for="wcode">Kirjaajan live-koodi</label><input id="wcode" maxlength="4" autocapitalize="off" autocomplete="off" value="${esc(wcode || '')}"></div><button class="pri" data-a="watch" style="flex:0 0 auto">Seuraa</button></div>${wmsg ? `<p class="note">${esc(wmsg)}</p>` : ''}</div>
   ${S.m && !S.m.done ? '<button style="width:100%;margin-bottom:14px" data-a="resume">Jatka keskeneräistä peliä</button>' : ''}
-  <details class="card"><summary style="cursor:pointer;font-weight:600;min-height:28px">Asetukset</summary>
+  <details class="card" id="settings" ${settingsOpen ? 'open' : ''}><summary style="cursor:pointer;font-weight:600;min-height:28px">Asetukset</summary>
   <div class="row" style="margin-top:12px">${[
     ['reds', 'Punaisia (1–15)'],
     ['frame', 'Framen pituus (min)'],
@@ -36,7 +45,7 @@ function homeView() {
   <div class="row" style="margin-top:12px;align-items:end">
     <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--ink)"><input type="checkbox" style="width:22px;min-height:22px" data-chk="snd" ${s.snd ? 'checked' : ''}> Äänet</label>
     <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--ink)"><input type="checkbox" style="width:22px;min-height:22px" data-chk="voice" ${s.voice ? 'checked' : ''}> Puhutut ilmoitukset</label>
-    <div><label for="vol">Äänenvoimakkuus ${s.vol} %</label><input id="vol" type="range" min="10" max="100" step="10" value="${s.vol}" data-set="vol" style="padding:0"></div>
+    <div><label for="vol" id="volLabel">Äänenvoimakkuus ${s.vol} %</label><input id="vol" type="range" min="10" max="100" step="10" value="${s.vol}" data-set="vol" style="padding:0"></div>
   </div>
   <button style="margin-top:10px" data-a="test">Testaa äänet</button> <span id="ast" class="note"></span>
   <button style="margin-top:10px" data-a="defaults">Palauta viralliset (15 punaista, 10 / 5 / 15 / 10)</button></details>
@@ -311,10 +320,25 @@ document.addEventListener('change', e => {
   if (e.target.dataset.chk) return;
   let n = Math.max(1, parseInt(e.target.value) || 1);
   if (k === 'reds') n = Math.min(15, n);
+  if (String(n) !== e.target.value) e.target.value = n; // show the clamped value
   S.set[k] = n;
   save();
-  render();
+  // Update only the texts that depend on settings. A full render() would rebuild the
+  // form, closing the Settings section and interrupting the number input's arrows.
+  const sum = $('#summary');
+  if (sum) sum.textContent = tx(summaryText());
+  const vol = $('#volLabel');
+  if (vol) vol.textContent = tx('Äänenvoimakkuus ' + S.set.vol + ' %');
 });
+
+/** Remember whether Settings is open (the toggle event does not bubble, so capture it). */
+document.addEventListener(
+  'toggle',
+  e => {
+    if (e.target.id === 'settings') settingsOpen = e.target.open;
+  },
+  true,
+);
 
 /** Checkbox settings (data-chk="<key>"). */
 document.addEventListener('change', e => {

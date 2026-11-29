@@ -71,7 +71,7 @@ window.I18N = {
       musta: 'black',
       '+1 punainen samalla lyönnillä': '+1 red on the same shot',
       'Punainen putosi virheessä': 'Red potted in a foul',
-      'Virhe – pisteet vastustajalle, pallo kädessä': 'Foul – points to opponent, ball in hand',
+      'Virhe – pisteet ja käsipallo vastustajalle': 'Foul – points to opponent, ball in hand',
       'Ohi / vaihto': 'Miss / switch',
       Kumoa: 'Undo',
       'Päätä frame': 'End frame',
@@ -153,8 +153,7 @@ window.I18N = {
         /^Kirjaajalla pitää olla sovellus auki ja live päällä koodilla (.+)\.$/,
         'The scorer needs the app open with live on, code $1.',
       ],
-      [/^Pallo kädessä: (.+) – valkoinen minne tahansa$/, 'Ball in hand: $1 – cue ball anywhere'],
-      [/^Pallo kädessä: (.+)$/, 'Ball in hand: $1'],
+      [/^Käsipallo: (.+)$/, 'Ball in hand: $1'],
       [/^Turnauksen voittaja: (.+)$/, 'Tournament winner: $1'],
       [
         /^(.+) ylitti laukaisukellon\. Vähintään 5 pistettä tai pelattavan pallon arvo vastustajalle\.$/,
@@ -177,7 +176,7 @@ window.I18N = {
       [/^(.+) \(sin\.\)$/, '$1 (blue)'],
       [/^Äänenvoimakkuus (\d+) %$/, 'Volume $1 %'],
       [
-        /^Yksi frame, (\d+) punaista, (\d+) min, laukaisukello (\d+) s \/ (\d+) s, kaikista virheistä pallo kädessä\.$/,
+        /^Yksi frame, (\d+) punaista, (\d+) min, laukaisukello (\d+) s \/ (\d+) s, kaikista virheistä käsipallo\.$/,
         'One frame, $1 reds, $2 min, shot clock $3 s / $4 s, ball in hand after every foul.',
       ],
     ],
