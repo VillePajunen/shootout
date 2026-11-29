@@ -20,7 +20,10 @@ window.I18N = {
       'Ratkaise aloittaja lagilla: kumpikin lyö valkoisen baulk-viivalta yläpäätyyn ja takaisin, lähemmäs alavallia jäänyt valitsee.':
         'Decide who breaks with a lag: both players play the cue ball from the baulk line to the top cushion and back; closest to the bottom cushion chooses.',
       'Aloita peli': 'Start game',
-      'Pelaajat, yksi per rivi (vähintään 2)': 'Players, one per line (at least 2)',
+      Pelaajat: 'Players',
+      '+ Lisää pelaaja': '+ Add player',
+      '1 pelaaja': '1 player',
+      'Lisää vähintään 2 pelaajaa': 'Add at least 2 players',
       'Pudotuspeli, parit arvotaan joka kierrokselle uudelleen kuten ammattilaisturnauksessa. Pariton määrä → vapaa vuoro.':
         'Knockout. Pairs are redrawn every round, as in the pro event. Odd number → a bye.',
       'Aloita uusi turnaus': 'Start a new tournament',
@@ -165,6 +168,10 @@ window.I18N = {
       [/^Kierros (\d+)$/, 'Round $1'],
       [/^(\d+) pelaajan kierros$/, 'Round of $1'],
       [/^Breikki (\d+)$/, 'Break $1'],
+      [/^Pelaaja (\d+)$/, 'Player $1'],
+      [/^Poista pelaaja (\d+)$/, 'Remove player $1'],
+      [/^(\d+) pelaajaa$/, '$1 players'],
+      [/^Sama nimi useammin: (.+)$/, 'Same name more than once: $1'],
       [/^Paras (\d+)$/, 'Best $1'],
       [/^Vuoro pelaajalle (.+)$/, 'Give turn to $1'],
       [/^(.+) lyö$/, '$1 at the table'],

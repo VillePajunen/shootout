@@ -15,6 +15,66 @@ const summaryText = () => {
   return `Yksi frame, ${s.reds} punaista, ${s.frame} min, laukaisukello ${s.sc1} s / ${s.sc2} s, kaikista virheistä käsipallo.`;
 };
 
+// ---------------------------------------------------------------------------
+// Tournament player list: one input per player
+// ---------------------------------------------------------------------------
+
+/** Minimum number of input rows shown for tournament players. */
+const MIN_PLAYER_ROWS = 4;
+
+/** Non-empty, trimmed tournament player names in input order. */
+const tourNames = () => S.tplayers.map(x => String(x).trim()).filter(Boolean);
+
+/** First name entered more than once (case-insensitive), or null. */
+const duplicateName = () => {
+  const seen = new Set();
+  for (const n of tourNames()) {
+    const k = n.toLocaleLowerCase();
+    if (seen.has(k)) return n;
+    seen.add(k);
+  }
+  return null;
+};
+
+/** Player count text, e.g. "6 pelaajaa". */
+const playerCountText = () => {
+  const n = tourNames().length;
+  return n === 1 ? '1 pelaaja' : n + ' pelaajaa';
+};
+
+/** Duplicate warning text, or '' when all names are unique. */
+const duplicateText = () => {
+  const d = duplicateName();
+  return d ? 'Sama nimi useammin: ' + d : '';
+};
+
+/** HTML for the tournament player inputs, add button, count and duplicate warning. */
+function tourPlayersForm() {
+  while (S.tplayers.length < MIN_PLAYER_ROWS) S.tplayers.push('');
+  const rows = S.tplayers
+    .map(
+      (v, i) =>
+        `<div class="prow"><span class="pnum">${i + 1}</span><input data-tp="${i}" value="${esc(v)}" placeholder="Pelaaja ${i + 1}" aria-label="Pelaaja ${i + 1}" autocomplete="off" enterkeyhint="next"><button data-a="tpdel" data-v="${i}" aria-label="Poista pelaaja ${i + 1}" ${S.tplayers.length <= 2 ? 'disabled' : ''}>×</button></div>`,
+    )
+    .join('');
+  return `<div class="tag" style="margin-top:0">Pelaajat</div>${rows}<button data-a="tpadd" style="width:100%;margin:4px 0 8px">+ Lisää pelaaja</button><p class="note" id="tpcount">${playerCountText()}</p><p class="note warn" id="tpdup" role="alert">${esc(duplicateText())}</p>`;
+}
+
+/** Updates the count and duplicate warning without re-rendering (keeps input focus). */
+function refreshPlayerInfo() {
+  const c = $('#tpcount');
+  if (c) c.textContent = tx(playerCountText());
+  const d = $('#tpdup');
+  if (d) d.textContent = tx(duplicateText());
+}
+
+/** Re-renders and focuses the tournament player input at index i. */
+function focusPlayer(i) {
+  render();
+  const el = document.querySelector(`[data-tp="${i}"]`);
+  if (el) el.focus();
+}
+
 /** HTML for the home screen: language, game/tournament setup, follow, settings. */
 function homeView() {
   const s = S.set;
@@ -24,7 +84,7 @@ function homeView() {
   ${
     S.mode === 'single'
       ? `<div class="row"><div><label for="n0">Pelaaja 1 (aloittaa)</label><input id="n0" value="${esc(S.names[0])}"></div><div><label for="n1">Pelaaja 2</label><input id="n1" value="${esc(S.names[1])}"></div></div><p class="note">Ratkaise aloittaja lagilla: kumpikin lyö valkoisen baulk-viivalta yläpäätyyn ja takaisin, lähemmäs alavallia jäänyt valitsee.</p><button class="pri" style="width:100%" data-a="startSingle">Aloita peli</button>`
-      : `<label for="tn">Pelaajat, yksi per rivi (vähintään 2)</label><textarea id="tn" rows="6" style="width:100%;font:16px Barlow;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">${esc(S.tnames)}</textarea><p class="note">Pudotuspeli, parit arvotaan joka kierrokselle uudelleen kuten ammattilaisturnauksessa. Pariton määrä → vapaa vuoro.</p><button class="pri" style="width:100%" data-a="startTour">${S.t && !S.t.champ ? 'Aloita uusi turnaus' : 'Arvo 1. kierros'}</button>${S.t && !S.t.champ ? '<button style="width:100%;margin-top:8px" data-a="toTourView">Jatka käynnissä olevaa turnausta</button>' : ''}`
+      : `${tourPlayersForm()}<p class="note">Pudotuspeli, parit arvotaan joka kierrokselle uudelleen kuten ammattilaisturnauksessa. Pariton määrä → vapaa vuoro.</p><button class="pri" style="width:100%" data-a="startTour">${S.t && !S.t.champ ? 'Aloita uusi turnaus' : 'Arvo 1. kierros'}</button>${S.t && !S.t.champ ? '<button style="width:100%;margin-top:8px" data-a="toTourView">Jatka käynnissä olevaa turnausta</button>' : ''}`
   }
   </div>
   <div class="card"><h2>Seuraa peliä</h2><div class="row" style="align-items:end"><div><label for="wcode">Kirjaajan live-koodi</label><input id="wcode" maxlength="4" autocapitalize="off" autocomplete="off" value="${esc(wcode || '')}"></div><button class="pri" data-a="watch" style="flex:0 0 auto">Seuraa</button></div>${wmsg ? `<p class="note">${esc(wmsg)}</p>` : ''}</div>
@@ -103,21 +163,29 @@ document.addEventListener('click', e => {
       newMatch(S.names[0], S.names[1]);
     },
     startTour() {
-      S.tnames = $('#tn').value;
-      const n = [
-        ...new Set(
-          S.tnames
-            .split('\n')
-            .map(x => x.trim())
-            .filter(Boolean),
-        ),
-      ];
+      const n = tourNames();
       if (n.length < 2) {
-        $('#tn').focus();
+        $('#tpdup').textContent = tx('Lisää vähintään 2 pelaajaa');
+        focusPlayer(S.tplayers.findIndex(x => !String(x).trim()));
         return;
       }
+      if (duplicateName()) {
+        refreshPlayerInfo();
+        return;
+      }
+      S.tplayers = n; // drop empty rows
       S.t = { rounds: [drawRound(n)], champ: null };
       S.view = 'tour';
+      save();
+      render();
+    },
+    tpadd() {
+      S.tplayers.push('');
+      save();
+      focusPlayer(S.tplayers.length - 1);
+    },
+    tpdel() {
+      S.tplayers.splice(+v, 1);
       save();
       render();
     },
@@ -357,12 +425,26 @@ document.addEventListener('change', e => {
   render();
 });
 
-/** Keep the tournament player list while typing. */
+/** Keep tournament player names while typing (no re-render, so focus stays). */
 document.addEventListener('input', e => {
-  if (e.target.id === 'tn') {
-    S.tnames = e.target.value;
+  const i = e.target.dataset.tp;
+  if (i === undefined) return;
+  S.tplayers[+i] = e.target.value;
+  save();
+  refreshPlayerInfo();
+});
+
+/** Enter in a player field moves to the next field, adding one after the last. */
+document.addEventListener('keydown', e => {
+  const i = e.target.dataset.tp;
+  if (i === undefined || e.key !== 'Enter') return;
+  e.preventDefault();
+  const next = +i + 1;
+  if (next >= S.tplayers.length) {
+    S.tplayers.push('');
     save();
-  }
+    focusPlayer(next);
+  } else document.querySelector(`[data-tp="${next}"]`).focus();
 });
 
 /** Wake locks are released when the app is hidden; re-acquire when it returns. */

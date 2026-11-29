@@ -54,7 +54,7 @@ const fmt = t => {
  * set     settings: frame length (min), shot clock before/after split (s),
  *         split point (min), number of reds, sound on/off, volume (%), voice on/off
  * names   last used player names for a single game
- * tnames  raw tournament player list (one per line)
+ * tplayers tournament player names, one per input field (may contain empty entries)
  * m       current match, or null (see newMatch() in match.js for its fields)
  * t       current tournament, or null (see tournament.js)
  * lang    UI language code (see LANGS)
@@ -67,7 +67,7 @@ let S = {
   mode: 'single',
   set: { frame: 10, sc1: 15, sc2: 10, split: 5, reds: 15, snd: true, vol: 80, voice: true },
   names: ['Pelaaja 1', 'Pelaaja 2'],
-  tnames: '',
+  tplayers: [],
   m: null,
   t: null,
 };
@@ -85,6 +85,13 @@ try {
     if (!S.set.reds) S.set.reds = 15;
     if (S.set.snd === undefined) Object.assign(S.set, { snd: true, vol: 80, voice: true });
     if (S.m && S.m.reds === undefined) S.m = null;
+    // Older versions kept tournament players as one text block, one name per line.
+    if (x.tnames && !(Array.isArray(x.tplayers) && x.tplayers.length))
+      S.tplayers = String(S.tnames || '')
+        .split('\n')
+        .map(x => x.trim())
+        .filter(Boolean);
+    delete S.tnames;
     if (S.m)
       S.m.p.forEach(p => {
         for (const k of ['hb', 'fc', 'fp', 'pots', 'tv']) p[k] = p[k] || 0;
@@ -130,6 +137,7 @@ const tx = str => {
 /**
  * Translates all text nodes and aria-labels under `root` in place.
  * Elements marked with data-notr (e.g. the language picker) are skipped.
+ * Placeholders are translated as well.
  * Default player names in inputs are translated too.
  */
 function translateDom(root) {
@@ -141,8 +149,9 @@ function translateDom(root) {
     const t = tx(n.nodeValue);
     if (t !== n.nodeValue) n.nodeValue = t;
   }
-  root.querySelectorAll('[aria-label],input[value]').forEach(el => {
+  root.querySelectorAll('[aria-label],[placeholder],input[value]').forEach(el => {
     if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', tx(el.getAttribute('aria-label')));
+    if (el.hasAttribute('placeholder')) el.setAttribute('placeholder', tx(el.getAttribute('placeholder')));
     if (el.tagName === 'INPUT' && /^Pelaaja [12]$/.test(el.value)) el.value = tx(el.value);
   });
 }
