@@ -52,6 +52,8 @@ window.I18N = {
       Tauko: 'Pause',
       Jatka: 'Resume',
       Valmis: 'Ready',
+      Vähennä: 'Decrease',
+      Lisää: 'Increase',
       Puheääni: 'Voice',
       Automaattinen: 'Automatic',
       'Ei puheääntä tälle kielelle': 'No voice for this language',

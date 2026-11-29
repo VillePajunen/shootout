@@ -109,6 +109,43 @@ function refreshVoiceSettings() {
   if (h) h.textContent = tx(voiceHint());
 }
 
+// ---------------------------------------------------------------------------
+// Numeric settings with steppers (− value +)
+// ---------------------------------------------------------------------------
+
+/** Allowed range [min, max] for each numeric setting. The split point cannot exceed the frame length. */
+const limits = k =>
+  ({ reds: [1, 15], frame: [1, 30], split: [1, S.set.frame], sc1: [5, 60], sc2: [5, 60], vol: [10, 100] })[
+    k
+  ] || [1, 999];
+
+/**
+ * Sets a numeric setting (clamped to its range) and updates the inputs, stepper
+ * buttons and summary in place. A full render() would rebuild the form, closing
+ * Settings and interrupting typing or a long press.
+ */
+function setSetting(k, n) {
+  const [lo, hi] = limits(k);
+  S.set[k] = Math.min(hi, Math.max(lo, Math.round(n) || lo));
+  // A shorter frame may push the split point out of range.
+  if (k === 'frame' && S.set.split > S.set.frame) S.set.split = S.set.frame;
+  save();
+  for (const key of ['reds', 'frame', 'split', 'sc1', 'sc2']) {
+    const el = $('#s_' + key);
+    if (!el) continue;
+    const [a, b] = limits(key);
+    el.max = b;
+    if (document.activeElement !== el || key !== k) el.value = S.set[key];
+    document.querySelectorAll(`[data-step="${key}"]`).forEach(btn => {
+      btn.disabled = +btn.dataset.d < 0 ? S.set[key] <= a : S.set[key] >= b;
+    });
+  }
+  const sum = $('#summary');
+  if (sum) sum.textContent = tx(summaryText());
+  const vol = $('#volLabel');
+  if (vol) vol.textContent = tx('Äänenvoimakkuus ' + S.set.vol + ' %');
+}
+
 /** HTML for the home screen: language, game/tournament setup, follow, settings. */
 function homeView() {
   const s = S.set;
@@ -124,7 +161,7 @@ function homeView() {
   <div class="card"><h2>Seuraa peliä</h2><div class="row" style="align-items:end"><div><label for="wcode">Kirjaajan live-koodi</label><input id="wcode" maxlength="4" autocapitalize="off" autocomplete="off" value="${esc(wcode || '')}"></div><button class="pri" data-a="watch" style="flex:0 0 auto">Seuraa</button></div>${wmsg ? `<p class="note">${esc(wmsg)}</p>` : ''}</div>
   ${S.m && !S.m.done ? '<button style="width:100%;margin-bottom:14px" data-a="resume">Jatka keskeneräistä peliä</button>' : ''}
   <details class="card" id="settings" ${settingsOpen ? 'open' : ''}><summary style="cursor:pointer;font-weight:600;min-height:28px">Asetukset</summary>
-  <div class="row" style="margin-top:12px">${[
+  <div class="stgrid">${[
     ['reds', 'Punaisia (1–15)'],
     ['frame', 'Framen pituus (min)'],
     ['split', 'Lyhyempi kello alkaa (min)'],
@@ -133,7 +170,7 @@ function homeView() {
   ]
     .map(
       ([k, l]) =>
-        `<div><label for="s_${k}">${l}</label><input id="s_${k}" type="number" inputmode="numeric" min="1" value="${s[k]}" data-set="${k}"></div>`,
+        `<div class="stp"><label for="s_${k}">${l}</label><div class="stpr"><button data-step="${k}" data-d="-1" aria-label="Vähennä" ${s[k] <= limits(k)[0] ? 'disabled' : ''}>−</button><input id="s_${k}" type="number" inputmode="numeric" pattern="[0-9]*" min="${limits(k)[0]}" max="${limits(k)[1]}" value="${s[k]}" data-set="${k}"><button data-step="${k}" data-d="1" aria-label="Lisää" ${s[k] >= limits(k)[1] ? 'disabled' : ''}>+</button></div></div>`,
     )
     .join('')}</div>
   <div class="row" style="margin-top:12px;align-items:end">
@@ -420,22 +457,46 @@ document.addEventListener('click', e => {
   fx[a] && fx[a]();
 });
 
-/** Numeric settings (data-set="<key>"). */
+/** Numeric settings typed into a field (data-set="<key>"), including the volume slider. */
 document.addEventListener('change', e => {
   const k = e.target.dataset.set;
-  if (!k) return;
-  if (e.target.dataset.chk) return;
-  let n = Math.max(1, parseInt(e.target.value) || 1);
-  if (k === 'reds') n = Math.min(15, n);
-  if (String(n) !== e.target.value) e.target.value = n; // show the clamped value
-  S.set[k] = n;
-  save();
-  // Update only the texts that depend on settings. A full render() would rebuild the
-  // form, closing the Settings section and interrupting the number input's arrows.
-  const sum = $('#summary');
-  if (sum) sum.textContent = tx(summaryText());
-  const vol = $('#volLabel');
-  if (vol) vol.textContent = tx('Äänenvoimakkuus ' + S.set.vol + ' %');
+  if (!k || e.target.dataset.chk) return;
+  setSetting(k, parseInt(e.target.value));
+  e.target.value = S.set[k]; // show the clamped value
+});
+
+/**
+ * Stepper buttons: one step on press, then repeat while held (after 400 ms, every 100 ms).
+ * Pointer events drive mouse and touch; a keyboard "click" (no pointer) steps once.
+ */
+let stepTimer = null,
+  lastPointerStep = 0; // time of the last pointer-driven step, to ignore its follow-up click
+const stopStepping = () => {
+  clearTimeout(stepTimer);
+  clearInterval(stepTimer);
+  stepTimer = null;
+};
+const stepOnce = btn => {
+  if (btn.disabled) return stopStepping();
+  const k = btn.dataset.step;
+  setSetting(k, S.set[k] + +btn.dataset.d);
+};
+document.addEventListener('pointerdown', e => {
+  const btn = e.target.closest && e.target.closest('[data-step]');
+  if (!btn || btn.disabled) return;
+  e.preventDefault(); // keep focus off the button and avoid text selection on long press
+  lastPointerStep = Date.now();
+  stepOnce(btn);
+  stopStepping();
+  stepTimer = setTimeout(() => (stepTimer = setInterval(() => stepOnce(btn), 100)), 400);
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'blur'])
+  window.addEventListener(ev, stopStepping);
+document.addEventListener('click', e => {
+  const btn = e.target.closest && e.target.closest('[data-step]');
+  if (!btn) return;
+  // A click right after a pointer press was already handled on pointerdown.
+  if (Date.now() - lastPointerStep > 800) stepOnce(btn);
 });
 
 /** Remember whether Settings is open (the toggle event does not bubble, so capture it). */
@@ -488,7 +549,7 @@ document.addEventListener('input', e => {
  */
 document.addEventListener('focusin', e => {
   const el = e.target;
-  if (!el.matches || !el.matches('#n0, #n1, [data-tp]') || !el.value) return;
+  if (!el.matches || !el.matches('#n0, #n1, [data-tp], .stpr input') || !el.value) return;
   setTimeout(() => {
     try {
       el.setSelectionRange(0, el.value.length);
