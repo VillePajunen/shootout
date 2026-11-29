@@ -3,7 +3,7 @@
  * core.js – shared helpers, application state, persistence and translation.
  *
  * Loaded first. All modules are classic scripts that share the global scope,
- * in this order: core → audio → match → tournament → live → ui → main.
+ * in this order: changelog → core → audio → match → tournament → live → ui → main.
  */
 
 // ---------------------------------------------------------------------------
@@ -62,6 +62,7 @@ const fmt = t => {
  * hk      random id of this device; proves ownership of a live game in Firebase
  * lc      live code of the game this device is broadcasting, if any
  * liveOn  true if live broadcasting should resume after a reload
+ * seenVersion  newest app version whose release notes this device has seen
  */
 let S = {
   view: 'home',

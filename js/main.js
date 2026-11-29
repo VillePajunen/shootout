@@ -19,4 +19,4 @@ window.addEventListener('hashchange', () => {
 
 /** Offline support (only over HTTPS, i.e. on the published site). */
 if ('serviceWorker' in navigator && location.protocol === 'https:')
-  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }) // always check for a new sw.js.catch(() => {});
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); // always check for a new sw.js.catch(() => {});

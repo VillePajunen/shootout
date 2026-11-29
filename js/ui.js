@@ -224,6 +224,97 @@ function installOv() {
   <button class="pri" style="width:100%;margin-top:8px" data-a="closeinstall">Sulje</button></div></div>`;
 }
 
+// ---------------------------------------------------------------------------
+// "What's new" (release notes)
+// ---------------------------------------------------------------------------
+
+/** Version whose notes the dialog shows from (exclusive), or null when closed. */
+let whatsNewFrom = null;
+
+// A new device starts at the current version (no notes to show). A device that
+// last saw an older version gets the notes for everything newer, once, on the
+// home screen (never in the middle of a match).
+if (!S.seenVersion) S.seenVersion = APP_VERSION;
+else if (cmpVersion(S.seenVersion, APP_VERSION) < 0) whatsNewFrom = S.seenVersion;
+
+/** HTML for the release notes dialog. Notes are written per language, so they are not auto-translated. */
+function whatsNewOv() {
+  const lang = S.lang === 'fi' ? 'fi' : 'en';
+  const list = RELEASES.filter(
+    r => !whatsNewFrom || whatsNewFrom === 'all' || cmpVersion(r.v, whatsNewFrom) > 0,
+  );
+  return `<div class="ov"><div class="card" style="text-align:left"><h2>Mitä uutta</h2><div class="notes" data-notr>${list
+    .map(
+      r =>
+        `<h3>${esc(r.v)} · ${esc(r.date)}</h3><ul>${(r[lang] || r.en).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`,
+    )
+    .join(
+      '',
+    )}</div><button class="pri" style="width:100%;margin-top:8px" data-a="closewhatsnew">Selvä</button></div></div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Bug report
+//
+// The user describes the problem; technical details are attached automatically
+// (no player names). The report is sent with the device's share sheet (WhatsApp,
+// Messages, email…) or copied to the clipboard where sharing is not available.
+// ---------------------------------------------------------------------------
+
+/** Is the bug report dialog open? */
+let reportOpen = false;
+
+/** Status message in the report dialog. */
+let reportMsg = '';
+
+/** Technical details for a bug report, in English. Player names are replaced by P1/P2. */
+function reportDetails() {
+  const s = S.set,
+    m = S.m,
+    lines = [
+      'App: Snooker Shoot Out ' + APP_VERSION + ' (' + APP_DATE + ')',
+      'Device: ' + navigator.userAgent,
+      'Screen: ' + innerWidth + '×' + innerHeight + (isStandalone() ? ', installed app' : ', browser'),
+      'Language: ' + S.lang,
+      `Rules: reds ${s.reds}, frame ${s.frame} min, split ${s.split} min, shot clock ${s.sc1}/${s.sc2} s` +
+        (isOfficial() ? ' (official)' : ' (custom)'),
+      `Sound: ${s.snd ? 'on' : 'off'}, voice ${s.voice ? 'on' : 'off'}, volume ${s.vol} %`,
+      'Audio: ' + audioState(),
+      'Live: ' + (live ? 'broadcasting' : 'off'),
+    ];
+  if (m)
+    lines.push(
+      `Match: P1 ${m.p[0].s} – P2 ${m.p[1].s}, at table P${m.cur + 1}, phase ${m.ph}` +
+        (m.ph === 'seq' ? ' (next ' + m.nx + ')' : '') +
+        `, reds ${m.reds}, break ${m.brk}, ball in hand ${m.bih ? 'yes' : 'no'}`,
+      `Clocks: frame ${fmt(m.frameLeft)}, shot ${Math.ceil(m.shotLeft)} s, ` +
+        (m.done ? 'finished' : !m.started ? 'not started' : m.running ? 'running' : 'paused') +
+        (m.viol ? ', violation pending' : '') +
+        (m.tref ? ', tournament match' : ''),
+    );
+  if (S.t)
+    lines.push(
+      `Tournament: ${S.t.rounds.length} round(s), ${S.t.rounds[0].length * 2} slots` +
+        (S.t.champ ? ', finished' : ''),
+    );
+  lines.push('Time: ' + new Date().toISOString());
+  return lines.join('\n');
+}
+
+/** Full report text: the user's description, then the technical details. */
+const reportText = desc =>
+  tx('Snooker Shoot Out – vikailmoitus') + '\n\n' + (desc.trim() || '-') + '\n\n---\n' + reportDetails();
+
+/** HTML for the bug report dialog. */
+function reportOv() {
+  return `<div class="ov"><div class="card" style="text-align:left"><h2>Ilmoita viasta</h2>
+  <label for="bugtext">Mitä tapahtui? Mitä odotit tapahtuvan?</label>
+  <textarea id="bugtext" rows="5" class="bugtext"></textarea>
+  <p class="note">Mukaan liitetään automaattisesti versio, laite, kieli, asetukset ja pelin tilanne ilman pelaajien nimiä. Voit lisätä viestiin kuvakaappauksen.</p>
+  ${reportMsg ? `<p class="note warn">${esc(reportMsg)}</p>` : ''}
+  <div class="row"><button data-a="closereport">Peruuta</button><button class="pri" data-a="sendreport">Lähetä</button></div></div></div>`;
+}
+
 /** HTML for the home screen: language, game/tournament setup, follow, settings. */
 function homeView() {
   const s = S.set;
@@ -261,8 +352,9 @@ function homeView() {
     <div class="srow"><label for="voicesel">Puheääni</label><select id="voicesel" class="sel inline" data-notr>${voiceOptionsHtml()}</select></div>
   </div>
   <p class="note warn" id="voicehint">${voiceHint()}</p>
-  <div class="sbtns"><button data-a="test">Testaa äänet</button><button data-a="defaults">Palauta viralliset</button></div>
-  <p class="note" id="ast" data-notr></p></details>
+  <div class="sbtns"><button data-a="test">Testaa äänet</button><button data-a="defaults">Palauta viralliset</button><button data-a="report">Ilmoita viasta</button></div>
+  <p class="note" id="ast" data-notr></p>
+  <p class="note ver">Versio ${APP_VERSION} · ${APP_DATE} · <button class="link" data-a="whatsnew">Mitä uutta</button></p></details>
   <p class="note">Säännöt mukailevat WPBSA:n Shoot Out -sääntöjä. Tasatilanteessa sininen pallo ratkaisee.</p>`;
 }
 
@@ -396,6 +488,56 @@ document.addEventListener('click', e => {
         installOpen = true;
         render();
       }
+    },
+    whatsnew() {
+      whatsNewFrom = 'all'; // from Settings: show every release
+      render();
+    },
+    closewhatsnew() {
+      whatsNewFrom = null;
+      S.seenVersion = APP_VERSION;
+      save();
+      render();
+    },
+    report() {
+      reportOpen = true;
+      reportMsg = '';
+      render();
+      const t = $('#bugtext');
+      if (t) t.focus();
+    },
+    closereport() {
+      reportOpen = false;
+      reportMsg = '';
+      render();
+    },
+    sendreport() {
+      const desc = $('#bugtext').value,
+        text = reportText(desc);
+      const done = msg => {
+        reportMsg = msg;
+        render();
+        const t = $('#bugtext');
+        if (t) t.value = desc; // keep what was typed
+      };
+      const copy = () =>
+        navigator.clipboard
+          .writeText(text)
+          .then(() => done('Kopioitu – liitä viestiin'))
+          .catch(() => done('Jakaminen ei onnistunut tällä laitteella.'));
+      // Share sheet on phones; must be called directly from the click.
+      if (navigator.share)
+        navigator
+          .share({ title: 'Snooker Shoot Out', text })
+          .then(() => {
+            reportOpen = false;
+            reportMsg = '';
+            render();
+          })
+          .catch(err => {
+            if (!err || err.name !== 'AbortError') copy(); // user cancelled → keep the dialog open
+          });
+      else copy();
     },
     closeinstall() {
       installOpen = false;

@@ -12,6 +12,9 @@ A scoring app for the Snooker Shoot Out format. It is a static web app (PWA) wit
 | `sw.js` | Service worker: offline support, network first |
 | `database.rules.json` | Firebase security rules (paste into the Firebase console) |
 | `js/translations.js` | UI translations (Finnish is the source language) |
+| `js/changelog.js` | App version and release notes (shown as "What's new") |
+| `CHANGELOG.md` | Release notes for the repository (Finnish) |
+| `JATKOKEHITYS.md` | Backlog: agreed but not yet implemented items (Finnish) |
 | `js/core.js` | Helpers, app state `S`, persistence, translation runtime |
 | `js/audio.js` | Generated sounds, speech, vibration, wake lock, iOS audio unlock |
 | `js/match.js` | Rules, scoring actions, clock loop, match view and modals |
@@ -24,7 +27,7 @@ A scoring app for the Snooker Shoot Out format. It is a static web app (PWA) wit
 
 ## How it works
 
-- **Modules.** The JavaScript files are classic scripts that share one global scope. They load in this order: core → audio → match → tournament → live → ui → main. Cross-module calls happen only at runtime, so only top-level code depends on the order.
+- **Modules.** The JavaScript files are classic scripts that share one global scope. They load in this order: changelog → core → audio → match → tournament → live → ui → main. Cross-module calls happen only at runtime, so only top-level code depends on the order.
 - **State.** Everything lives in one object, `S`, defined in `core.js`. It is saved to `localStorage` on every `save()`. Each device keeps its own games and tournaments.
 - **Rendering.** `render()` rebuilds `#app` (the current screen) and `#ovl` (modals) from HTML strings after every state change. The clock loop updates only the clock elements between renders. Any value that does not come from the code itself passes through `esc()`.
 - **Events.** Buttons carry `data-a="<action>"` and optionally `data-v="<value>"`. One delegated click handler in `ui.js` dispatches them.
@@ -62,6 +65,15 @@ Nothing here prevents wrapping the app with Capacitor or a similar tool:
 - All assets are local and all paths are relative.
 - The app works offline, and state lives in `localStorage`.
 - In a store build, set `APP_URL` in `config.js` so QR codes point to the public web address, and add the app's origin to the API key restrictions.
+
+## Releasing a new version
+
+1. Add an entry at the top of `RELEASES` in `js/changelog.js`: the version, the date, and the changes in Finnish (`fi`) and English (`en`). Versioning: 1.0.1 = fix, 1.1.0 = new feature, 2.0.0 = big change.
+2. Bump `CACHE` in `sw.js`.
+3. Copy the entry to `CHANGELOG.md`.
+4. Commit with a message such as `v1.1.0: <summary>`.
+
+When devices that have seen an older version open the app, they get a one-time "What's new" dialog on the home screen. The dialog also opens from Settings.
 
 ## Adding a language
 
