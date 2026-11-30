@@ -3,6 +3,14 @@
  * main.js – startup. Loaded last, after all other modules.
  */
 
+/** Test copy: visible badge, title and home screen name, so it is never mistaken for the real app. */
+if (ENV === 'test') {
+  document.title = 'TESTI – ' + document.title;
+  document.body.insertAdjacentHTML('beforeend', '<div class="envbadge" aria-hidden="true">' + esc(tx('TESTI')) + '</div>');
+  const t = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (t) t.content = 'Shoot Out TESTI';
+}
+
 /** First render. */
 render();
 {

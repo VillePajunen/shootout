@@ -3,6 +3,11 @@
 Versiot: 1.0.1 = korjaus, 1.1.0 = uusi ominaisuus, 2.0.0 = iso muutos.
 Sama sisältö näkyy sovelluksessa (Asetukset → Mitä uutta). Lähde: `js/changelog.js`.
 
+## 1.3.0 – 30.11.2026
+
+- Uusi: äänimerkki, kun laukaisukello käynnistyy uudelleen. Pussituksen jälkeen kuuluu hiljainen tikitys, vuoron vaihtuessa selkeä kaksoisnaksaus. Kuuluu myös live-seuraajalle.
+- Vikailmoituksen tekniset tiedot ovat nyt kokonaan englanniksi.
+
 ## 1.2.0 – 29.11.2026
 
 - Punaisten laskurissa −/+ -napit: − poistaa punaisen ilman pisteitä (esim. virheessä pussiin mennyt), + palauttaa.

@@ -52,6 +52,7 @@ window.I18N = {
       Tauko: 'Pause',
       Jatka: 'Resume',
       Valmis: 'Ready',
+      TESTI: 'TEST',
       'Poista punainen ilman pisteitä': 'Remove a red without points',
       'Palauta punainen': 'Put a red back',
       'Ilmoita viasta': 'Report a bug',

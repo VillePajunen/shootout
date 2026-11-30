@@ -2,8 +2,14 @@
 // Network first, so updates appear immediately when online; the cache is used when offline.
 // Requests bypass the browser's HTTP cache (GitHub Pages lets browsers keep files for
 // 10 minutes), so a new version is picked up on the next launch, not 10 minutes later.
-// Bump CACHE when the file list changes.
-const CACHE = 'shootout-v24';
+// Bump VERSION when the file list changes.
+// Caches are shared by every app on the origin (villepajunen.github.io), so the cache
+// name includes this service worker's path (/shootout/ or /shootout-test/) and only
+// caches with the same prefix are deleted. The real app and the test copy never
+// remove each other's offline files.
+const VERSION = 'v26';
+const PREFIX = 'shootout:' + new URL(self.registration.scope).pathname + ':';
+const CACHE = PREFIX + VERSION;
 const FILES = [
   './', 'index.html', 'config.js', 'manifest.webmanifest',
   'js/translations.js', 'js/changelog.js', 'js/core.js', 'js/audio.js', 'js/match.js', 'js/tournament.js',
@@ -19,9 +25,12 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 
-// Remove caches from older versions.
+// Remove this app's caches from older versions. Names like 'shootout-v25' are from
+// before the per-path naming and were only ever created by the real app.
+const isOwnOldCache = k =>
+  k !== CACHE && (k.startsWith(PREFIX) || (PREFIX === 'shootout:/shootout/:' && /^shootout-v\d+$/.test(k)));
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(isOwnOldCache).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 

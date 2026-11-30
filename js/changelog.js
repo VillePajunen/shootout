@@ -5,7 +5,7 @@
  * Releasing a new version:
  *   1. Add an entry at the TOP of RELEASES (newest first) with the version,
  *      date and the changes in Finnish (fi) and English (en).
- *   2. Bump CACHE in sw.js.
+ *   2. Bump VERSION in sw.js.
  *   3. Update CHANGELOG.md from the same entry.
  * Versioning: 1.0.1 = fix, 1.1.0 = new feature, 2.0.0 = big change.
  *
@@ -14,6 +14,18 @@
  */
 
 const RELEASES = [
+  {
+    v: '1.3.0',
+    date: '30.11.2026',
+    fi: [
+      'Uusi: äänimerkki, kun laukaisukello käynnistyy uudelleen. Pussituksen jälkeen kuuluu hiljainen tikitys, vuoron vaihtuessa selkeä kaksoisnaksaus. Kuuluu myös live-seuraajalle.',
+      'Vikailmoituksen tekniset tiedot ovat nyt kokonaan englanniksi.',
+    ],
+    en: [
+      'New: a sound when the shot clock restarts. A quiet tick after a pot, a clear double click when the turn passes. Also heard by live followers.',
+      'The technical details in bug reports are now entirely in English.',
+    ],
+  },
   {
     v: '1.2.0',
     date: '29.11.2026',

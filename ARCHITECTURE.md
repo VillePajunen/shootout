@@ -40,6 +40,18 @@ A scoring app for the Snooker Shoot Out format. It is a static web app (PWA) wit
   `remain()` gives the points left on the table, which drives the "needs snookers" hint.
 - **Translation.** UI strings are written in Finnish. For other languages, `translateDom()` translates the rendered text nodes and aria-labels using `js/translations.js`, with exact strings first and then regex patterns. Elements marked `data-notr` are skipped.
 
+## Environments
+
+The same code runs as the real app (`prod`, repository `shootout`, path `/shootout/`) and as a test copy (`test`, repository `shootout-test`, path `/shootout-test/`). The environment is set by `APP_ENV` in each repository's own `config.js`, and a missing value means `prod`.
+
+Both copies live on the same origin, which means they share `localStorage` and the Cache Storage. To keep them apart:
+
+- **Separate state:** the test copy stores its state under `shootout-test` instead of `shootout` (see `STORE_KEY` in `core.js`).
+- **Separate caches:** cache names include the service worker's path (`shootout:/shootout/:v26`), and a service worker only deletes caches that carry its own prefix (see `sw.js`).
+- **Clear marking:** the test copy shows a TESTI badge, a "TESTI –" title prefix and the home screen name "Shoot Out TESTI".
+
+Both copies use the same Firebase database. Live games are told apart by their codes.
+
 ## Live following
 
 - The scorer writes the whole match and tournament snapshot to `games/<code>`. The snapshot contains: `k` (device id), `t` (server time), `on` (online), `st` (match) and `tr` (tournament).
@@ -69,9 +81,10 @@ Nothing here prevents wrapping the app with Capacitor or a similar tool:
 ## Releasing a new version
 
 1. Add an entry at the top of `RELEASES` in `js/changelog.js`: the version, the date, and the changes in Finnish (`fi`) and English (`en`). Versioning: 1.0.1 = fix, 1.1.0 = new feature, 2.0.0 = big change.
-2. Bump `CACHE` in `sw.js`.
+2. Bump `VERSION` in `sw.js`.
 3. Copy the entry to `CHANGELOG.md`.
-4. Commit with a message such as `v1.1.0: <summary>`.
+4. Upload to `shootout-test` first and test there. Then upload the same files, except `config.js`, to `shootout`.
+5. Commit with a message such as `v1.1.0: <summary>`.
 
 When devices that have seen an older version open the app, they get a one-time "What's new" dialog on the home screen. The dialog also opens from Settings.
 

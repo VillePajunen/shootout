@@ -42,6 +42,21 @@ const fmt = t => {
 };
 
 // ---------------------------------------------------------------------------
+// Environment
+//
+// The same code runs as the real app ('prod', /shootout/) and as a test copy
+// ('test', /shootout-test/). Set by APP_ENV in each repository's config.js.
+// Both live on the same origin (villepajunen.github.io), so the test copy keeps
+// its state under its own storage key and never touches the real app's data.
+// ---------------------------------------------------------------------------
+
+/** 'prod' or 'test'. */
+const ENV = window.APP_ENV === 'test' ? 'test' : 'prod';
+
+/** localStorage key for the app state in this environment. */
+const STORE_KEY = ENV === 'test' ? 'shootout-test' : 'shootout';
+
+// ---------------------------------------------------------------------------
 // Application state
 
 // ---------------------------------------------------------------------------
@@ -82,7 +97,7 @@ let hadSavedState = false;
  * were added later; a match saved before the strict ball sequence existed is dropped.
  */
 try {
-  const x = JSON.parse(localStorage.getItem('shootout') || 'null');
+  const x = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
   if (x) {
     hadSavedState = true;
     S = Object.assign(S, x);
@@ -171,7 +186,7 @@ function translateDom(root) {
 /** Saves state locally and pushes the current score to live followers. */
 const save = () => {
   try {
-    localStorage.setItem('shootout', JSON.stringify(S));
+    localStorage.setItem(STORE_KEY, JSON.stringify(S));
   } catch (e) {}
   pushLive();
 };

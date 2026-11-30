@@ -1,4 +1,8 @@
-// App configuration.
+// App configuration. Each repository keeps its own copy of this file; it is not overwritten on updates.
+
+// Environment: "prod" for the real app (repository shootout), "test" for the test copy
+// (repository shootout-test). The test copy shows a TESTI badge and keeps its data separate.
+window.APP_ENV = "prod";
 
 // Firebase web config for live following (Firebase console → Project settings → Your apps).
 // These values are public identifiers, not secrets; access is controlled by database.rules.json

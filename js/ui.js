@@ -278,14 +278,14 @@ function reportDetails() {
   const s = S.set,
     m = S.m,
     lines = [
-      'App: Snooker Shoot Out ' + APP_VERSION + ' (' + APP_DATE + ')',
+      'App: Snooker Shoot Out ' + APP_VERSION + ' (' + APP_DATE + ')' + (ENV === 'test' ? ' TEST' : ''),
       'Device: ' + navigator.userAgent,
       'Screen: ' + innerWidth + '×' + innerHeight + (isStandalone() ? ', installed app' : ', browser'),
       'Language: ' + S.lang,
       `Rules: reds ${s.reds}, frame ${s.frame} min, split ${s.split} min, shot clock ${s.sc1}/${s.sc2} s` +
         (isOfficial() ? ' (official)' : ' (custom)'),
       `Sound: ${s.snd ? 'on' : 'off'}, voice ${s.voice ? 'on' : 'off'}, volume ${s.vol} %`,
-      'Audio: ' + audioState(),
+      'Audio: ' + audioState(true),
       'Live: ' + (live ? 'broadcasting' : 'off'),
     ];
   if (m)

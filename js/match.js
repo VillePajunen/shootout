@@ -175,6 +175,11 @@ function act(type, v) {
     endFrame();
     return;
   }
+  // Audible confirmation that the shot clock restarted: a quiet tick after a pot,
+  // a double click when the turn passes (after the foul sound for a foul).
+  if (type === 'pot') SND.pot();
+  else if (type === 'miss') SND.turn();
+  else if (type === 'foul') SND.turn(0.3);
   save();
   render();
 }

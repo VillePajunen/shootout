@@ -203,12 +203,15 @@ function startWatch(code) {
           if (wst.viol && !prev.viol) SND.expire();
           if (wst.done && !prev.done) SND.end();
           if (N(wst.lim) < N(prev.lim) && !wst.done) SND.split();
-          if (
-            N(wst.p?.[0]?.s) + N(wst.p?.[1]?.s) > N(prev.p?.[0]?.s) + N(prev.p?.[1]?.s) &&
-            wst.bih &&
-            !prev.bih
-          )
-            SND.foul();
+          const scored = N(wst.p?.[0]?.s) + N(wst.p?.[1]?.s) > N(prev.p?.[0]?.s) + N(prev.p?.[1]?.s),
+            turned = N(wst.cur) !== N(prev.cur);
+          if (!wst.done && !prev.done) {
+            if (scored && turned && wst.bih && !prev.bih) {
+              SND.foul(); // foul: points to the opponent, who now has ball in hand
+              SND.turn(0.3);
+            } else if (turned) SND.turn();
+            else if (scored) SND.pot();
+          }
         }
         if (v.tr && typeof v.tr === 'object') {
           const r = Object.values(v.tr.r || {}).map(rd => Object.values(rd || {}));

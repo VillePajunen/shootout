@@ -86,10 +86,12 @@ const unlock = () => {
   } catch (e) {}
 };
 
-/** Human-readable audio and speech status, shown by the "Test sounds" button. */
-const audioState = () => {
-  const en = S.lang !== 'fi',
-    a = ac ? ac.state : en ? 'not created' : 'ei luotu',
+/**
+ * Human-readable audio and speech status, shown by the "Test sounds" button.
+ * @param {boolean} en  English text (bug reports always use English)
+ */
+const audioState = (en = S.lang !== 'fi') => {
+  const a = ac ? ac.state : en ? 'not created' : 'ei luotu',
     v = pickVoice(),
     n = langVoices().length;
   const parts = [
@@ -116,8 +118,9 @@ const audioState = () => {
  * @param {number} d     duration in seconds
  * @param {string} type  oscillator wave type
  * @param {number} at    delay from now in seconds (for sequences)
+ * @param {number} level relative loudness (1 = normal); clicks are quieter
  */
-const tone = (f, d, type = 'square', at = 0) => {
+const tone = (f, d, type = 'square', at = 0, level = 1) => {
   if (!S.set.snd) return;
   try {
     const C = window.AudioContext || window.webkitAudioContext;
@@ -126,7 +129,7 @@ const tone = (f, d, type = 'square', at = 0) => {
     const t = ac.currentTime + at,
       o = ac.createOscillator(),
       g = ac.createGain(),
-      v = (S.set.vol / 100) * 0.5;
+      v = (S.set.vol / 100) * 0.5 * level;
     o.type = type;
     o.frequency.value = f;
     g.gain.setValueAtTime(0, t);
@@ -293,6 +296,18 @@ const SND = {
   },
   foul() {
     tone(300, 0.25, 'triangle');
+  },
+  /** Very quiet short tick: a pot was recorded and the shot clock restarted. */
+  pot() {
+    tone(1800, 0.045, 'triangle', 0, 0.35);
+  },
+  /**
+   * Clear double click: the turn passed to the opponent and the shot clock restarted.
+   * @param {number} at  delay in seconds (after the foul sound, for example)
+   */
+  turn(at = 0) {
+    tone(1400, 0.05, 'square', at, 0.6);
+    tone(1000, 0.06, 'square', at + 0.09, 0.6);
   },
 };
 

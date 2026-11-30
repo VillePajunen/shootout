@@ -47,7 +47,23 @@ Testaa: avaa sovellus puhelimella → **Jaa** → **Aloita live**. Skannaa toise
 
 Firebase-avaimet näkyvät sovelluksen koodissa, ja se on Firebasen verkkosovelluksissa normaalia. Tietokantaa suojaavat säännöt (vaihe 2.4). Ilmainen Spark-taso riittää hyvin pienelle porukalle.
 
-## Päivitykset
+## Testiympäristö
+
+Uusi versio testataan ensin erillisellä testisivulla **villepajunen.github.io/shootout-test/**. Vasta kun se toimii, sama versio julkaistaan oikeaan sovellukseen.
+
+**Kertaluontoinen asennus:**
+1. Luo GitHubiin uusi julkinen repo `shootout-test`.
+2. Lataa sinne puretun **shootout-test.zip**-paketin koko sisältö. Paketin config.js:ssä on valmiina `APP_ENV = "test"`.
+3. Ota Pages käyttöön: Settings → Pages → main / (root) → Save.
+
+Testisivun tunnistaa keltaisesta **TESTI**-merkistä vasemmassa alakulmassa. Testisivun pelit ja asetukset tallentuvat erilleen oikean sovelluksen tiedoista. Live-seuranta toimii molemmissa samalla Firebasella.
+
+**Julkaisu:**
+1. Lataa uudet tiedostot ensin **shootout-test**-repoon ja testaa ne.
+2. Kun kaikki toimii, lataa samat tiedostot **shootout**-repoon.
+3. **config.js:ää ei ladata kumpaankaan.** Kummassakin repossa on oma config.js.
+
+
 
 Kun saat uuden version:
 
